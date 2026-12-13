@@ -1,0 +1,25 @@
+# Зависимости
+node_modules/
+
+# Сборка фронтенда
+dist/
+*.tsbuildinfo
+
+# Сборка Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Локальные данные и профили
+*.db
+*.db-shm
+*.db-wal
+launcher-profile.json
+data/
+
+# Окружение и редакторы
+.env
+.env.local
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

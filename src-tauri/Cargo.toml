@@ -1,0 +1,45 @@
+[package]
+name = "nutser"
+version = "1.0.0"
+description = "Constructor of private game launchers with accounts, optional 2FA and e-mail verification"
+authors = ["falls1r"]
+license = "PolyForm-Noncommercial-1.0.0"
+edition = "2021"
+rust-version = "1.88"
+default-run = "nutser"
+
+[lib]
+name = "nutser_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.43", features = ["bundled"] }
+argon2 = "0.5"
+totp-rs = { version = "6", features = ["qr", "gen_secret"] }
+base64 = "0.22"
+rand = "0.9"
+rand_core = { version = "0.6", features = ["getrandom"] }
+sha2 = "0.11"
+rfd = "0.15"
+sysinfo = "0.38"
+shlex = "1.3"
+postgres = "0.19.15"
+mysql = "28.0.4"
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "native-tls", "mime03"] }
+chacha20poly1305 = "0.10"
+tiny_http = "0.12"
+ureq = { version = "2.12", features = ["json"] }
+zip = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

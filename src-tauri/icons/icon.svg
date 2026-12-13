@@ -1,0 +1,24 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="112" y1="80" x2="912" y2="944" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0C1930"/>
+      <stop offset="1" stop-color="#040912"/>
+    </linearGradient>
+    <linearGradient id="nutser" x1="250" y1="190" x2="760" y2="865" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D7E7FF"/>
+      <stop offset="0.48" stop-color="#79A8FF"/>
+      <stop offset="1" stop-color="#3157B8"/>
+    </linearGradient>
+    <filter id="glow" x="110" y="110" width="804" height="804" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="46"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="284" stroke="#7EA9FF" stroke-opacity="0.16" stroke-width="2"/>
+  <circle cx="512" cy="512" r="226" stroke="#7EA9FF" stroke-opacity="0.12" stroke-width="2"/>
+  <path d="M512 196C399 196 292 302 292 446C292 626 424 746 512 830C600 746 732 626 732 446C732 302 625 196 512 196Z" fill="#5A8DFF" fill-opacity="0.28" filter="url(#glow)"/>
+  <path d="M512 234L616 674L512 612L408 674L512 234Z" fill="url(#nutser)"/>
+  <path d="M512 600L566 690L512 790L458 690L512 600Z" fill="#DDEBFF" fill-opacity="0.92"/>
+  <path d="M512 390L551 500L512 478L473 500L512 390Z" fill="#F4F8FF"/>
+  <circle cx="512" cy="512" r="352" stroke="#B7D2FF" stroke-opacity="0.08" stroke-width="2" stroke-dasharray="6 18"/>
+</svg>

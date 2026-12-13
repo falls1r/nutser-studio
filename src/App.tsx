@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useState } from "react";
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import { api, isPreviewMode } from "./lib/api";
+import type { RuntimeInfo, Session } from "./lib/types";
+import { Ambient } from "./components/Ambient";
+import { LogoMark } from "./components/Logo";
+import { ToastProvider } from "./components/Toast";
+import { AuthScreen } from "./pages/AuthScreen";
+import { StudioScreen } from "./pages/StudioScreen";
+import { PlayerShell } from "./pages/PlayerShell";
+
+function sessionKey(profileId: string | undefined) {
+  return `nutser.session.${profileId ?? "studio"}`;
+}
+
+export default function App() {
+  const [runtime, setRuntime] = useState<RuntimeInfo | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [booting, setBooting] = useState(true);
+  const [bootError, setBootError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = "light";
+  }, []);
+
+  useEffect(() => {
+    if (runtime?.mode !== "player") return;
+    const editable = (target: EventTarget | null) =>
+      target instanceof Element &&
+      Boolean(
+        target.closest(
+          "input, textarea, select, [contenteditable='true'], .allow-copy",
+        ),
+      );
+
+    const blockCopy = (event: Event) => {
+      if (!editable(event.target)) event.preventDefault();
+    };
+    const blockDrag = (event: DragEvent) => {
+      if (event.target instanceof Element && event.target.closest("img, a")) {
+        event.preventDefault();
+      }
+    };
+
+    document.addEventListener("copy", blockCopy);
+    document.addEventListener("cut", blockCopy);
+    document.addEventListener("contextmenu", blockCopy);
+    document.addEventListener("dragstart", blockDrag);
+    return () => {
+      document.removeEventListener("copy", blockCopy);
+      document.removeEventListener("cut", blockCopy);
+      document.removeEventListener("contextmenu", blockCopy);
+      document.removeEventListener("dragstart", blockDrag);
+    };
+  }, [runtime?.mode]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const boot = async () => {
+      try {
+        const info = await api.runtime();
+        if (cancelled) return;
+        setRuntime(info);
+        if (info.mode === "player") {
+          const key = sessionKey(info.profile?.id);
+          const token = localStorage.getItem(key);
+          let restored: Session | null = null;
+          if (token) {
+            try {
+              restored = await api.restoreSession(token);
+            } catch {
+              localStorage.removeItem(key);
+            }
+          }
+          if (
+            !restored &&
+            isPreviewMode &&
+            new URLSearchParams(window.location.search).get("demo") === "1"
+          ) {
+            restored = await api.demoLogin();
+          }
+          if (!cancelled) {
+            if (restored) {
+              localStorage.setItem(key, restored.token);
+              setSession(restored);
+            }
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setBootError(
+            error instanceof Error ? error.message : "Не удалось запустить лаунчер.",
+          );
+        }
+      } finally {
+        if (!cancelled) setBooting(false);
+      }
+    };
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const key = useMemo(() => sessionKey(runtime?.profile?.id), [runtime?.profile?.id]);
+
+  const handleAuthenticated = (nextSession: Session) => {
+    localStorage.setItem(key, nextSession.token);
+    setSession(nextSession);
+  };
+
+  const handleLogout = async () => {
+    if (session) {
+      try {
+        await api.logout(session.token);
+      } catch {
+        // The local session is cleared regardless.
+      }
+    }
+    localStorage.removeItem(key);
+    setSession(null);
+  };
+
+  if (booting) {
+    return (
+      <div className="boot-screen">
+        <Ambient />
+        <div className="boot-inner">
+          <LogoMark size={66} />
+          <div className="boot-loader">
+            <span />
+          </div>
+          <p>Запуск лаунчера</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (bootError || !runtime) {
+    return (
+      <div className="boot-screen">
+        <Ambient />
+        <div className="boot-error">
+          <span className="boot-error-icon">
+            <AlertCircle size={26} />
+          </span>
+          <h1>Лаунчер не запустился</h1>
+          <p>{bootError ?? "Не удалось получить конфигурацию приложения."}</p>
+          <button className="btn btn-primary" onClick={() => window.location.reload()}>
+            <RefreshCw size={16} />
+            Попробовать снова
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <ToastProvider>
+      <Ambient />
+      {runtime.mode === "studio" ? (
+        <StudioScreen runtime={runtime} />
+      ) : session ? (
+        <PlayerShell
+          runtime={runtime}
+          session={session}
+          onSessionChange={setSession}
+          onLogout={handleLogout}
+        />
+      ) : (
+        <AuthScreen runtime={runtime} onAuthenticated={handleAuthenticated} />
+      )}
+    </ToastProvider>
+  );
+}

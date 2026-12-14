@@ -22,7 +22,13 @@ export default function App() {
   const [bootError, setBootError] = useState<string | null>(null);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = "light";
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("nutser.theme");
+    } catch {
+      saved = null;
+    }
+    document.documentElement.dataset.theme = saved === "dark" ? "dark" : "light";
   }, []);
 
   useEffect(() => {

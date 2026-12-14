@@ -5,7 +5,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::game::{self, GameRuntime, GameSession};
 use crate::models::*;
 use crate::profile::{
-    self, BuildLauncherPayload, BuildResultDto, LauncherProfile, RuntimeInfo,
+    self, BuildLauncherPayload, BuildPlatformDto, BuildResultDto, LauncherProfile, RuntimeInfo,
 };
 use base64::Engine;
 use std::io::{Read, Write};
@@ -103,6 +103,73 @@ pub fn build_launcher(
 ) -> ApiResult<BuildResultDto> {
     require_studio(&state)?;
     profile::build_launcher(&payload)
+}
+
+#[tauri::command]
+pub fn get_build_platforms(state: State<'_, AppState>) -> ApiResult<Vec<BuildPlatformDto>> {
+    require_studio(&state)?;
+    Ok(profile::build_platforms())
+}
+
+#[tauri::command]
+pub async fn save_runtime(
+    state: State<'_, AppState>,
+    platform: String,
+) -> ApiResult<Option<String>> {
+    require_studio(&state)?;
+    let source = profile::platform_runtime_path(platform.trim()).ok_or_else(|| {
+        ApiError::not_found("Компонент этой платформы не найден.")
+    })?;
+    let file_name = source
+        .file_name()
+        .map(|value| value.to_string_lossy().to_string())
+        .unwrap_or_else(|| "nutser".to_string());
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        rfd::FileDialog::new()
+            .set_title("Сохранить компонент платформы")
+            .set_file_name(&file_name)
+            .save_file()
+    })
+    .await
+    .map_err(|error| ApiError::internal("save dialog", error))?;
+    let Some(destination) = picked else {
+        return Ok(None);
+    };
+    std::fs::copy(&source, &destination)?;
+    Ok(Some(destination.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
+pub async fn save_installers(
+    state: State<'_, AppState>,
+    installers: Vec<String>,
+) -> ApiResult<Option<String>> {
+    require_studio(&state)?;
+    let sources: Vec<PathBuf> = installers
+        .iter()
+        .map(|installer| PathBuf::from(installer.trim()))
+        .filter(|path| path.is_file())
+        .collect();
+    if sources.is_empty() {
+        return Err(ApiError::validation("Нет установщиков для сохранения."));
+    }
+    let picked = tauri::async_runtime::spawn_blocking(|| {
+        rfd::FileDialog::new()
+            .set_title("Куда сохранить установщики?")
+            .pick_folder()
+    })
+    .await
+    .map_err(|error| ApiError::internal("save dialog", error))?;
+    let Some(directory) = picked else {
+        return Ok(None);
+    };
+    for source in sources {
+        let Some(name) = source.file_name() else {
+            continue;
+        };
+        std::fs::copy(&source, directory.join(name))?;
+    }
+    Ok(Some(directory.to_string_lossy().to_string()))
 }
 
 #[tauri::command]
@@ -488,6 +555,36 @@ pub fn run_launcher(state: State<'_, AppState>, executable: String) -> ApiResult
     }
     crate::hidden_command(path).spawn()?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn save_installer(
+    state: State<'_, AppState>,
+    installer: String,
+) -> ApiResult<Option<String>> {
+    require_studio(&state)?;
+    let source = PathBuf::from(installer.trim());
+    if !source.is_file() {
+        return Err(ApiError::not_found("Установщик лаунчера не найден."));
+    }
+    let file_name = source
+        .file_name()
+        .map(|value| value.to_string_lossy().to_string())
+        .unwrap_or_else(|| "launcher-setup.exe".to_string());
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        rfd::FileDialog::new()
+            .set_title("Сохранить установщик лаунчера")
+            .set_file_name(&file_name)
+            .add_filter("Установщик Windows", &["exe"])
+            .save_file()
+    })
+    .await
+    .map_err(|error| ApiError::internal("save dialog", error))?;
+    let Some(destination) = picked else {
+        return Ok(None);
+    };
+    std::fs::copy(&source, &destination)?;
+    Ok(Some(destination.to_string_lossy().to_string()))
 }
 
 #[tauri::command]

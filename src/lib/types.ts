@@ -58,6 +58,10 @@ export interface LauncherProfile {
   auth: AuthConfig;
   games: GameEntry[];
   logoDataUrl: string;
+  /** Доступна ли игрокам двухфакторная защита. */
+  twoFactor: boolean;
+  /** Доступно ли игрокам подтверждение e-mail. */
+  emailConfirmation: boolean;
 }
 
 export interface RuntimeInfo {
@@ -168,6 +172,25 @@ export interface Dashboard {
   serverTime: number;
 }
 
+export interface BuildArtifact {
+  platform: string;
+  label: string;
+  installer: string;
+  executable: string;
+  directory: string;
+}
+
+export interface BuildPlatform {
+  id: string;
+  label: string;
+  os: string;
+  arch: string;
+  available: boolean;
+  /** current | bundled | missing */
+  kind: string;
+  runtimePath: string | null;
+}
+
 export interface BuildPayload {
   launcherName: string;
   gameName: string;
@@ -180,11 +203,16 @@ export interface BuildPayload {
   auth: AuthConfig;
   games: GameEntry[];
   logoDataUrl: string;
+  twoFactor: boolean;
+  emailConfirmation: boolean;
+  targets: string[];
 }
 
 export interface BuildResult {
   directory: string;
   executable: string;
+  installer: string;
+  artifacts: BuildArtifact[];
   profileId: string;
   launcherName: string;
   gameName: string;

@@ -3,7 +3,14 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
 
-document.documentElement.dataset.theme = "light";
+document.documentElement.dataset.theme =
+  (() => {
+    try {
+      return localStorage.getItem("nutser.theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  })();
 
 // В готовом лаунчере скрываем инструменты разработчика и контекстное меню:
 // это не заменяет серверную защиту, но убирает случайный доступ к внутренностям.

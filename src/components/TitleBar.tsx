@@ -1,5 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Maximize2, Minus, X } from "lucide-react";
+import { Maximize2, Minus, Moon, Sun, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { isTauri } from "../lib/api";
 import type { Mode } from "../lib/types";
 import { LogoMark } from "./Logo";
@@ -11,6 +12,19 @@ interface TitleBarProps {
 }
 
 export function TitleBar({ mode, gameName, logo }: TitleBarProps) {
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+  );
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("nutser.theme", theme);
+    } catch {
+      // localStorage может быть недоступен в некоторых окружениях.
+    }
+  }, [theme]);
+
   const windowAction = (action: "minimize" | "maximize" | "close") => {
     if (!isTauri) return;
     const appWindow = getCurrentWindow();
@@ -50,6 +64,14 @@ export function TitleBar({ mode, gameName, logo }: TitleBarProps) {
       </div>
 
       <div className="titlebar-actions">
+        <button
+          className="titlebar-btn theme-btn"
+          onClick={() => setTheme((current) => (current === "light" ? "dark" : "light"))}
+          aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}
+          title={theme === "light" ? "Тёмная тема" : "Светлая тема"}
+        >
+          {theme === "light" ? <Moon size={13} /> : <Sun size={13} />}
+        </button>
         <button
           className="titlebar-btn window-btn"
           onClick={() => windowAction("minimize")}

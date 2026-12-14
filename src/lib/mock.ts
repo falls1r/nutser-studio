@@ -1,7 +1,9 @@
 import { NutserError } from "./api";
 import type {
   Activity,
+  BuildArtifact,
   BuildPayload,
+  BuildPlatform,
   BuildResult,
   Dashboard,
   DatabaseConfig,
@@ -66,6 +68,8 @@ const profile = {
   },
   auth: { mode: "local", serverUrl: "" },
   logoDataUrl: "",
+  twoFactor: true,
+  emailConfirmation: true,
   games: [
     {
       id: "neon",
@@ -399,13 +403,47 @@ export async function mockCommand(
       case "pick_directory":
         await delay(180);
         return "C:\\Games\\Launchers";
+      case "get_build_platforms":
+        await delay(160);
+        return [
+          { id: "win-x64", label: "Windows x64", os: "windows", arch: "x64", available: true, kind: "current", runtimePath: null },
+          { id: "win-x86", label: "Windows x86", os: "windows", arch: "x86", available: true, kind: "bundled", runtimePath: null },
+          { id: "win-arm64", label: "Windows ARM64", os: "windows", arch: "arm64", available: true, kind: "bundled", runtimePath: null },
+          { id: "linux-x64", label: "Linux x64", os: "linux", arch: "x64", available: true, kind: "bundled", runtimePath: null },
+          { id: "linux-arm64", label: "Linux ARM64", os: "linux", arch: "arm64", available: false, kind: "missing", runtimePath: null },
+        ] satisfies BuildPlatform[];
       case "build_launcher": {
         const payload = requirePayload<BuildPayload>(args);
         const launcherName = payload.launcherName?.trim() || payload.gameName;
+        const labels: Record<string, string> = {
+          "win-x64": "Windows x64",
+          "win-x86": "Windows x86",
+          "win-arm64": "Windows ARM64",
+          "linux-x64": "Linux x64",
+          "linux-arm64": "Linux ARM64",
+        };
+        const targets = payload.targets?.length ? payload.targets : ["win-x64"];
+        const artifacts: BuildArtifact[] = targets.map((target) => {
+          const arch = target.split("-").pop() ?? "x64";
+          const linux = target.startsWith("linux");
+          const directory = `${payload.outputDir}\\${launcherName}\\${target}`;
+          return {
+            platform: target,
+            label: labels[target] ?? target,
+            directory,
+            executable: `${directory}\\${launcherName}${linux ? "" : ".exe"}`,
+            installer: linux
+              ? `${payload.outputDir}\\${launcherName}_1.0.3_linux-${arch}.run`
+              : `${payload.outputDir}\\${launcherName}_1.0.3_${arch}-setup.exe`,
+          };
+        });
+        const first = artifacts[0];
         await delay(900);
         return {
-          directory: `${payload.outputDir}\\${launcherName} Launcher`,
-          executable: `${payload.outputDir}\\${launcherName} Launcher\\${launcherName} Launcher.exe`,
+          directory: first.directory,
+          executable: first.executable,
+          installer: first.installer,
+          artifacts,
           profileId: "preview01",
           launcherName,
           gameName: payload.gameName,
@@ -424,6 +462,9 @@ export async function mockCommand(
       }
       case "open_path":
       case "run_launcher":
+      case "save_installer":
+      case "save_runtime":
+      case "save_installers":
         return null;
       default:
         throw new NutserError("Это действие доступно только в готовом лаунчере.", "studio_mode");

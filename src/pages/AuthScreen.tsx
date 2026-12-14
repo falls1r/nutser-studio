@@ -95,7 +95,6 @@ export function AuthScreen({
     runtime.profile?.launcherName?.trim() ||
     runtime.profile?.gameName ||
     "Лаунчер";
-  const gameName = runtime.profile?.gameName || launcherName;
 
   const [view, setView] = useState<AuthView>("login");
   const [identifier, setIdentifier] = useState("");
@@ -211,24 +210,10 @@ export function AuthScreen({
               <em>Один вход.</em>
             </h1>
             <p>
-              Единый аккаунт для игры. Вход по паролю, а двухфакторную
+              Единый аккаунт для лаунчера. Вход по паролю, а двухфакторную
               защиту и подтверждение e-mail можно включить в профиле.
             </p>
 
-            <div className="story-game">
-              <div className="story-game-art">
-                <span />
-                <span />
-              </div>
-              <div className="story-game-copy">
-                <small>ТЕКУЩИЙ ЛАУНЧЕР</small>
-                <strong>{launcherName}</strong>
-              </div>
-              <span className="story-game-status">
-                <span className="status-dot" />
-                готов
-              </span>
-            </div>
           </div>
         </section>
 
@@ -245,7 +230,7 @@ export function AuthScreen({
               <>
                 <div className="auth-heading">
                   <h2>С возвращением</h2>
-                  <p>Войдите, чтобы запустить {gameName}.</p>
+                  <p>Войдите, чтобы запустить лаунчер.</p>
                 </div>
                 <div className="auth-tabs">
                   <button className="active" onClick={() => switchView("login")}>
@@ -325,7 +310,7 @@ export function AuthScreen({
               <>
                 <div className="auth-heading">
                   <h2>Создать аккаунт</h2>
-                  <p>Один профиль для игры и всех её запусков.</p>
+                  <p>Один профиль для лаунчера и всех его игр.</p>
                 </div>
                 <div className="auth-tabs">
                   <button onClick={() => switchView("login")}>Вход</button>

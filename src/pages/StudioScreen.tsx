@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   AppWindow,
@@ -33,6 +33,7 @@ import {
 import { api, isPreviewMode } from "../lib/api";
 import type {
   AuthConfig,
+  BuildPlatform,
   BuildResult,
   DatabaseConfig,
   DatabaseInfo,
@@ -119,7 +120,7 @@ const initialEmail: EmailConfig = {
 };
 
 const initialAuth: AuthConfig = {
-  mode: "local",
+  mode: "server",
   serverUrl: "",
 };
 
@@ -140,6 +141,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
   const [auth, setAuth] = useState<AuthConfig>(initialAuth);
   const [email, setEmail] = useState<EmailConfig>(initialEmail);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [twoFactor, setTwoFactor] = useState(true);
+  const [emailConfirmation, setEmailConfirmation] = useState(true);
   const [testState, setTestState] = useState<TestState>(idleTest);
   const [apiTestState, setApiTestState] = useState<TestState>(idleTest);
   const [testingApi, setTestingApi] = useState(false);
@@ -148,6 +151,29 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BuildResult | null>(null);
+  const [platforms, setPlatforms] = useState<BuildPlatform[]>([]);
+  const [targets, setTargets] = useState<string[]>([]);
+  const [platformsBusy, setPlatformsBusy] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void api
+      .buildPlatforms()
+      .then((list) => {
+        if (cancelled) return;
+        setPlatforms(list);
+        setTargets(list.filter((platform) => platform.available).map((platform) => platform.id));
+      })
+      .catch(() => {
+        // Если конструктор запущен в dev-сборке, список может быть недоступен.
+      })
+      .finally(() => {
+        if (!cancelled) setPlatformsBusy(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const previewName = form.launcherName.trim() || "Лаунчер игр";
   const databaseReady =
@@ -162,6 +188,10 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
       form.launcherName.trim().length > 0 &&
       gamesReady &&
       form.outputDir.trim().length > 0 &&
+      targets.length > 0 &&
+      targets.every((id) =>
+        platforms.some((platform) => platform.id === id && platform.available),
+      ) &&
       (serverMode
         ? auth.serverUrl.trim().length > 0
         : database.kind === "sqlite" || database.url.trim().length > 0),
@@ -173,6 +203,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
       database,
       auth,
       serverMode,
+      targets,
+      platforms,
     ],
   );
 
@@ -375,6 +407,10 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
   const build = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (targets.length === 0) {
+      setError("Выберите хотя бы одну платформу для сборки.");
+      return;
+    }
     if (!canBuild || (!serverMode && !databaseReady)) {
       setError(
         serverMode
@@ -411,6 +447,9 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
           trailerUrl: game.trailerUrl.trim(),
         })),
         logoDataUrl,
+        twoFactor,
+        emailConfirmation,
+        targets,
       });
       setResult(built);
       toast.push("success", "Лаунчер собран", `${built.launcherName || built.gameName} готов к запуску.`);
@@ -431,8 +470,50 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
     setAuth(initialAuth);
     setGames([emptyGame("main")]);
     setLogoDataUrl("");
+    setTwoFactor(true);
+    setEmailConfirmation(true);
     setApiTestState(idleTest);
     setTestState(idleTest);
+  };
+
+  const toggleTarget = (platformId: string) => {
+    setTargets((current) =>
+      current.includes(platformId)
+        ? current.filter((id) => id !== platformId)
+        : [...current, platformId],
+    );
+    setError(null);
+  };
+
+  const downloadRuntime = async (platformId: string) => {
+    try {
+      const saved = await api.saveRuntime(platformId);
+      if (saved) {
+        toast.push("success", "Компонент сохранён", saved);
+      }
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Не удалось сохранить компонент.",
+      );
+    }
+  };
+
+  const saveAllInstallers = async () => {
+    if (!result) return;
+    const installers = result.artifacts
+      .map((artifact) => artifact.installer)
+      .filter(Boolean);
+    if (installers.length === 0) return;
+    try {
+      const saved = await api.saveInstallers(installers);
+      if (saved) {
+        toast.push("success", "Установщики сохранены", saved);
+      }
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Не удалось сохранить установщики.",
+      );
+    }
   };
 
   return (
@@ -494,8 +575,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
               </h1>
               <p className="studio-lead">
                 Подключите игру один раз. Nutser создаст отдельный клиент
-                с регистрацией, подтверждением e-mail, 2FA по желанию и общей
-                базой аккаунтов для игры.
+                с регистрацией и аккаунтами на сервере. 2FA и подтверждение
+                e-mail включаются по желанию при сборке.
               </p>
 
               <div className="studio-steps">
@@ -510,12 +591,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                 <div className="studio-step">
                   <span className="studio-step-num">02</span>
                   <div>
-                    <strong>{serverMode ? "Подключите сервер" : "Выберите базу"}</strong>
-                    <p>
-                      {serverMode
-                        ? "Онлайн-аккаунты через Nutser Auth API."
-                        : "SQLite, PostgreSQL или MySQL/MariaDB."}
-                    </p>
+                    <strong>Подключите сервер</strong>
+                    <p>Онлайн-аккаунты через Nutser Auth API.</p>
                   </div>
                   <Check size={15} />
                 </div>
@@ -531,8 +608,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
 
               <div className="studio-badges">
                 <span><ShieldCheck size={14} /> 2FA по желанию</span>
-                <span><Database size={14} /> SQLite · PostgreSQL · MySQL</span>
-                <span><PackageCheck size={14} /> Portable</span>
+                <span><Server size={14} /> Аккаунты на сервере</span>
+                <span><PackageCheck size={14} /> Без базы на ПК</span>
               </div>
             </section>
 
@@ -935,87 +1012,162 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         <div>
                           <span className="field-label">Аккаунты игроков</span>
                           <small>
-                            {serverMode
-                              ? "Через защищённый API, без пароля БД в лаунчере"
-                              : "Локальная база или собственный сервер БД"}
+                            Хранятся только на сервере, не на компьютере игрока
                           </small>
                         </div>
-                        <div className="db-kind-tabs" role="tablist">
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={!serverMode}
-                            className={`db-kind-tab${!serverMode ? " active" : ""}`}
-                            onClick={() => updateAuth({ mode: "local" })}
-                          >
-                            Локальные
-                          </button>
-                          <button
-                            type="button"
-                            role="tab"
-                            aria-selected={serverMode}
-                            className={`db-kind-tab${serverMode ? " active" : ""}`}
-                            onClick={() => updateAuth({ mode: "server" })}
-                          >
-                            Онлайн-сервер
-                          </button>
-                        </div>
+                        <span className="tiny-pill success">
+                          <ShieldCheck size={12} />
+                          СЕРВЕР
+                        </span>
                       </div>
 
-                      {serverMode ? (
-                        <>
-                          <div className="field-control plain">
-                            <Server size={16} />
-                            <input
-                              value={auth.serverUrl}
-                              onChange={(event) =>
-                                updateAuth({ serverUrl: event.target.value })
-                              }
-                              placeholder="https://api.example.com"
-                              spellCheck={false}
-                            />
-                          </div>
-                          <p className="db-hint">
-                            Адрес Nutser Auth API. Лаунчер будет хранить только его —
-                            строка подключения к базе останется на сервере.
-                          </p>
-                          <div className="db-picker-actions">
-                            <button
-                              type="button"
-                              className="db-test-btn"
-                              onClick={() => void testAuth()}
-                              disabled={testingApi || !auth.serverUrl.trim()}
+                      <div className="field-control plain">
+                        <Server size={16} />
+                        <input
+                          value={auth.serverUrl}
+                          onChange={(event) =>
+                            updateAuth({ serverUrl: event.target.value })
+                          }
+                          placeholder="https://api.example.com"
+                          spellCheck={false}
+                        />
+                      </div>
+                      <p className="db-hint">
+                        Адрес Nutser Auth API. Лаунчер хранит только его —
+                        аккаунты, пароли, база и SMTP остаются на сервере.
+                      </p>
+                      <div className="db-picker-actions">
+                        <button
+                          type="button"
+                          className="db-test-btn"
+                          onClick={() => void testAuth()}
+                          disabled={testingApi || !auth.serverUrl.trim()}
+                        >
+                          {testingApi ? (
+                            <Loader2 size={14} className="spin" />
+                          ) : (
+                            <PlugZap size={14} />
+                          )}
+                          Проверить API
+                        </button>
+                      </div>
+                      {apiTestState.status === "ok" && (
+                        <div className="db-test-result ok">
+                          <CircleCheck size={14} />
+                          <span>{apiTestState.message}</span>
+                        </div>
+                      )}
+                      {apiTestState.status === "error" && (
+                        <div className="db-test-result error">
+                          <AlertCircle size={14} />
+                          <span>{apiTestState.message}</span>
+                        </div>
+                      )}
+                      <div className="db-warning">
+                        <ShieldCheck size={13} />
+                        <span>
+                          Аккаунты не попадают на компьютер игрока. Сервер должен
+                          работать по HTTPS; пароль БД и SMTP задаются в окружении
+                          сервера.
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="db-picker">
+                      <div className="db-picker-head">
+                        <div>
+                          <span className="field-label">Функции лаунчера</span>
+                          <small>Что будет доступно игрокам</small>
+                        </div>
+                      </div>
+                      <div className="game-access-row">
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={twoFactor}
+                            onChange={(event) => setTwoFactor(event.target.checked)}
+                          />
+                          <span />
+                          Двухфакторная защита
+                        </label>
+                        <label className="check">
+                          <input
+                            type="checkbox"
+                            checked={emailConfirmation}
+                            onChange={(event) =>
+                              setEmailConfirmation(event.target.checked)
+                            }
+                          />
+                          <span />
+                          Подтверждение e-mail
+                        </label>
+                      </div>
+                      <p className="db-hint">
+                        Отключённые функции не появятся в собранном лаунчере.
+                        Аккаунты в любом случае хранятся на сервере.
+                      </p>
+                    </div>
+
+                    <div className="db-picker platforms-picker">
+                      <div className="db-picker-head">
+                        <div>
+                          <span className="field-label">Платформы лаунчера</span>
+                          <small>Что собрать и скачать</small>
+                        </div>
+                        <span className="tiny-pill">{targets.length} выбрано</span>
+                      </div>
+                      {platformsBusy ? (
+                        <div className="db-test-result">
+                          <Loader2 size={14} className="spin" />
+                          <span>Проверяем компоненты...</span>
+                        </div>
+                      ) : (
+                        <div className="platform-list">
+                          {platforms.map((platform) => (
+                            <label
+                              className={`platform-row${platform.available ? "" : " unavailable"}`}
+                              key={platform.id}
                             >
-                              {testingApi ? (
-                                <Loader2 size={14} className="spin" />
-                              ) : (
-                                <PlugZap size={14} />
+                              <input
+                                type="checkbox"
+                                checked={targets.includes(platform.id)}
+                                disabled={!platform.available}
+                                onChange={() => toggleTarget(platform.id)}
+                              />
+                              <span className={`platform-dot ${platform.os}`} />
+                              <span className="platform-copy">
+                                <strong>{platform.label}</strong>
+                                <small>
+                                  {platform.available
+                                    ? platform.kind === "current"
+                                      ? "текущая Studio"
+                                      : "компонент встроен"
+                                    : "компонент не собран"}
+                                </small>
+                              </span>
+                              {platform.available && (
+                                <button
+                                  type="button"
+                                  className="db-guide-link platform-download"
+                                  onClick={(event) => {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    void downloadRuntime(platform.id);
+                                  }}
+                                >
+                                  <Download size={13} />
+                                  Скачать
+                                </button>
                               )}
-                              Проверить API
-                            </button>
-                          </div>
-                          {apiTestState.status === "ok" && (
-                            <div className="db-test-result ok">
-                              <CircleCheck size={14} />
-                              <span>{apiTestState.message}</span>
-                            </div>
-                          )}
-                          {apiTestState.status === "error" && (
-                            <div className="db-test-result error">
-                              <AlertCircle size={14} />
-                              <span>{apiTestState.message}</span>
-                            </div>
-                          )}
-                          <div className="db-warning">
-                            <ShieldCheck size={13} />
-                            <span>
-                              Сервер должен работать по HTTPS. Пароль БД и SMTP
-                              задаются в окружении сервера и никогда не попадают
-                              в собранный лаунчер.
-                            </span>
-                          </div>
-                        </>
-                      ) : null}
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      <p className="db-hint">
+                        Выбранные платформы получат одинаковый профиль и настройки.
+                        Компоненты можно скачать отдельно, а готовые установщики —
+                        на экране после сборки.
+                      </p>
                     </div>
 
                     {!serverMode && (
@@ -1379,17 +1531,46 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                     <CircleCheck size={36} />
                   </div>
                   <span className="eyebrow">СБОРКА ЗАВЕРШЕНА</span>
-                  <h2>Лаунчер готов</h2>
+                  <h2>Установщики готовы</h2>
                   <p>
-                    Отдельный клиент <strong>{result.launcherName || result.gameName}</strong> сохранён
-                    со своей базой аккаунтов, регистрацией, подтверждением e-mail
-                    и 2FA по желанию.
+                    Клиент <strong>{result.launcherName || result.gameName}</strong> собран
+                    для {result.artifacts.length}{" "}
+                    {result.artifacts.length === 1 ? "платформы" : "платформ"}.
+                    Аккаунты хранятся на сервере, а не на компьютере игрока.
+                    2FA {twoFactor ? "включена" : "отключена"}, подтверждение e-mail
+                    {emailConfirmation ? " включено" : " отключено"}.
                   </p>
 
-                  <div className="build-path">
-                    <span>ПАПКА</span>
-                    <code>{result.directory}</code>
+                  <div className="build-artifacts">
+                    {result.artifacts.map((artifact) => (
+                      <div className="build-artifact" key={artifact.platform}>
+                        <div className="build-artifact-head">
+                          <strong>{artifact.label}</strong>
+                          <span className="tiny-pill">{artifact.platform}</span>
+                        </div>
+                        <code>{artifact.installer || artifact.executable}</code>
+                        <div className="build-artifact-actions">
+                          {artifact.installer && (
+                            <button
+                              className="btn btn-secondary btn-compact"
+                              onClick={() => void api.saveInstaller(artifact.installer)}
+                            >
+                              <Download size={14} />
+                              Скачать
+                            </button>
+                          )}
+                          <button
+                            className="btn btn-ghost btn-compact"
+                            onClick={() => void api.openPath(artifact.directory)}
+                          >
+                            <FolderOpen size={14} />
+                            Папка
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
+
                   <div className="build-path">
                     <span>АККАУНТЫ</span>
                     <code>{result.auth}</code>
@@ -1411,8 +1592,17 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                   )}
 
                   <div className="build-actions">
+                    {result.artifacts.some((artifact) => artifact.installer) && (
+                      <button
+                        className="btn btn-primary"
+                        onClick={() => void saveAllInstallers()}
+                      >
+                        <Download size={16} />
+                        Скачать все
+                      </button>
+                    )}
                     <button
-                      className="btn btn-primary"
+                      className="btn btn-ghost"
                       onClick={() => void api.openPath(result.directory)}
                     >
                       <FolderOpen size={16} />
@@ -1453,8 +1643,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
               <span className="feature-icon"><Database size={18} /></span>
               <div>
                 <small>АККАУНТЫ</small>
-                <strong>Своя или общая</strong>
-                <p>SQLite, PostgreSQL и MySQL/MariaDB. Строка подключения проверяется до сборки.</p>
+                <strong>Только на сервере</strong>
+                <p>Аккаунты и пароли не хранятся на компьютере игрока — только на вашем Auth API.</p>
               </div>
             </div>
             <div className="studio-feature">

@@ -8,6 +8,46 @@
   color-scheme: dark;
   --font-display: "Segoe UI Variable Display", "Segoe UI", "Inter", system-ui, sans-serif;
   --font-mono: "Cascadia Code", "Cascadia Mono", "Consolas", monospace;
+
+  /* Dark theme (default) */
+  --bg: #0a0f1a;
+  --bg-2: #0f1728;
+  --text: #e7edf7;
+  --muted: #9aa8bd;
+  --faint: #6f7f96;
+  --accent: #6f9cff;
+  --accent-2: #4a78d8;
+  --accent-soft: rgba(111, 156, 255, 0.14);
+  --accent-line: rgba(111, 156, 255, 0.32);
+  --panel: rgba(18, 27, 44, 0.62);
+  --panel-strong: rgba(20, 31, 50, 0.84);
+  --modal-bg: #101a2b;
+  --panel-soft: rgba(18, 27, 44, 0.5);
+  --control: rgba(20, 31, 50, 0.7);
+  --subtle: rgba(255, 255, 255, 0.04);
+  --border: rgba(160, 185, 225, 0.14);
+  --border-strong: rgba(160, 185, 225, 0.24);
+  --card-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  --rail: rgba(12, 20, 34, 0.72);
+  --titlebar: rgba(12, 20, 34, 0.6);
+  --danger: #ff6b7d;
+  --danger-soft: rgba(255, 107, 125, 0.14);
+  --success: #4fd1b0;
+  --primary-bg: linear-gradient(135deg, #3f6fd8, #1c3a78);
+  --primary-text: #fff;
+  --primary-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+  --code-bg: rgba(255, 255, 255, 0.06);
+  --orb-a: rgba(88, 126, 214, 0.3);
+  --orb-b: rgba(79, 209, 176, 0.18);
+  --orb-c: rgba(151, 137, 218, 0.2);
+  --grid-line: rgba(160, 185, 225, 0.06);
+  --noise-opacity: 0.07;
+  --input-placeholder: #6a7a92;
+  --scroll-thumb: rgba(160, 185, 225, 0.18);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 :root[data-theme="light"] {
@@ -5595,5 +5635,121 @@ pre {
   box-shadow: 0 8px 20px rgba(6, 26, 58, 0.18);
   letter-spacing: 0.02em;
 }
+
+/* =========================================================
+   Multi-platform launcher build
+   ========================================================= */
+
+.platform-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.platform-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-soft);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.platform-row:hover {
+  border-color: var(--accent-line);
+}
+
+.platform-row.unavailable {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.platform-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.platform-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  flex: 0 0 auto;
+}
+
+.platform-dot.linux {
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 16%, transparent);
+}
+
+.platform-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.platform-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.platform-copy small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.platform-download {
+  white-space: nowrap;
+}
+
+.build-artifacts {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.build-artifact {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--panel-soft);
+}
+
+.build-artifact-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.build-artifact-head strong {
+  font-size: 13px;
+}
+
+.build-artifact code {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.build-artifact-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
 
 

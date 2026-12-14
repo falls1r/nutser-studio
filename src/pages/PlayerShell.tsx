@@ -29,7 +29,7 @@ export type PlayerPage = "home" | "game" | "activity" | "settings";
 
 const pageLabels: Record<PlayerPage, string> = {
   home: "Главная",
-  game: "Игра",
+  game: "Библиотека",
   activity: "Активность",
   settings: "Настройки",
 };
@@ -273,6 +273,8 @@ export function PlayerShell({
         session={session}
         onUserUpdated={handleUserUpdated}
         onLogout={onLogout}
+        twoFactorEnabled={runtime.profile?.twoFactor !== false}
+        emailConfirmationEnabled={runtime.profile?.emailConfirmation !== false}
       />
     );
   };
@@ -297,7 +299,7 @@ export function PlayerShell({
             <RailButton
               active={page === "game"}
               icon={<Gamepad2 size={19} />}
-              label="Игра"
+              label="Библиотека"
               onClick={() => setPage("game")}
             />
             <RailButton

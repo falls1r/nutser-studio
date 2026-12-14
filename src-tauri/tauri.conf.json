@@ -37,6 +37,7 @@
     "targets": ["nsis"],
     "publisher": "falls1r",
     "copyright": "© 2027 falls1r",
+    "resources": ["nsis/**/*", "runtimes/**/*"],
     "shortDescription": "Конструктор приватных игровых лаунчеров",
     "longDescription": "Nutser Studio создаёт игровые лаунчеры с регистрацией, 2FA и общей базой аккаунтов для игры.",
     "icon": [

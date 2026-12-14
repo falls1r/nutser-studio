@@ -205,6 +205,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_runtime_info,
             commands::build_launcher,
+            commands::get_build_platforms,
+            commands::save_runtime,
+            commands::save_installers,
             commands::test_database,
             commands::test_auth_api,
             commands::pick_output_directory,
@@ -217,6 +220,7 @@ pub fn run() {
             commands::open_url,
             commands::open_path,
             commands::run_launcher,
+            commands::save_installer,
             commands::register,
             commands::login,
             commands::verify_totp,

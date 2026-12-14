@@ -1,13 +1,25 @@
-Nutser Studio 1.0.3 — установщик
-================================
+Nutser Studio 1.0.3 — установщики
+=================================
 
-Nutser Studio_1.0.3_x64-setup.exe — установщик для Windows 10/11 (x64)
+Windows:
+  Nutser Studio_1.0.3_x64-setup.exe     — Windows x64
+  Nutser Studio_1.0.3_x86-setup.exe     — Windows x86 (32-bit)
+  Nutser Studio_1.0.3_arm64-setup.exe   — Windows ARM64
 
-Установите Studio через setup и запускайте её из меню «Пуск».
-Портативная версия в релиз не входит: готовые лаунчеры собираются
-из установленной Studio.
+Linux:
+  linux/Nutser Studio_1.0.3_amd64.deb
+  linux/Nutser Studio_1.0.3_amd64.AppImage
 
-Требуется WebView2 (в Windows 10/11 уже установлен).
+Установите Studio и запускайте её из меню «Пуск» / списка приложений.
+В Studio откройте блок «Платформы лаунчера»: выберите Windows x64/x86/ARM64
+и Linux x64, при необходимости скачайте компонент кнопкой «Скачать»,
+затем создайте лаунчер. После сборки можно скачать каждый установщик
+отдельно или все сразу.
+
+Windows-лаунчеры собираются как setup.exe, Linux-лаунчеры — как
+self-extracting .run.
+
+Требуется WebView2 (Windows 10/11) или WebKitGTK (Linux).
 
 Лицензия: PolyForm Noncommercial License 1.0.0
 Copyright © 2027 falls1r

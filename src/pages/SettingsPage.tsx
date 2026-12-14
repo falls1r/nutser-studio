@@ -35,6 +35,8 @@ interface SettingsPageProps {
   session: Session;
   onUserUpdated: (user: UserType) => void;
   onLogout: () => Promise<void>;
+  twoFactorEnabled?: boolean;
+  emailConfirmationEnabled?: boolean;
 }
 
 export function SettingsPage({
@@ -42,6 +44,8 @@ export function SettingsPage({
   session,
   onUserUpdated,
   onLogout,
+  twoFactorEnabled = true,
+  emailConfirmationEnabled = true,
 }: SettingsPageProps) {
   const toast = useToast();
   const { user } = dashboard;
@@ -302,10 +306,13 @@ export function SettingsPage({
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     spellCheck={false}
+                    disabled={!emailConfirmationEnabled}
                   />
                 </div>
                 <span className="settings-note">
-                  При изменении адреса подтверждение e-mail сбрасывается.
+                  {emailConfirmationEnabled
+                    ? "При изменении адреса подтверждение e-mail сбрасывается."
+                    : "Добавление и изменение e-mail недоступно: подтверждение почты не подключено в этом лаунчере."}
                 </span>
               </label>
 
@@ -353,6 +360,11 @@ export function SettingsPage({
                   ? ` ${formatDate(user.emailVerifiedAt)}`
                   : ""}
                 . Он используется для связи и восстановления доступа.
+              </p>
+            ) : !emailConfirmationEnabled ? (
+              <p className="settings-note">
+                Подтверждение e-mail отключено в этом лаунчере. Аккаунт работает
+                без подтверждения адреса.
               </p>
             ) : (
               <>
@@ -436,7 +448,9 @@ export function SettingsPage({
               </span>
             </div>
 
-            <div className="security-provider">
+            {twoFactorEnabled ? (
+              <>
+                <div className="security-provider">
               <span className={`provider-icon${user.totpEnabled ? "" : " muted"}`}>
                 <ShieldCheck size={21} />
               </span>
@@ -617,6 +631,13 @@ export function SettingsPage({
                   </button>
                 </div>
               </div>
+            )}
+              </>
+            ) : (
+              <p className="settings-note">
+                Двухфакторная защита отключена в этом лаунчере. Вход выполняется
+                по паролю.
+              </p>
             )}
 
             <div className="settings-divider" />

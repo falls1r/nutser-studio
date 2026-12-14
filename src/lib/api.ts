@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  BuildPlatform,
   BuildPayload,
   BuildResult,
   Dashboard,
@@ -64,6 +65,12 @@ export const api = {
   buildLauncher: (payload: BuildPayload) =>
     command<BuildResult>("build_launcher", { payload }),
 
+  buildPlatforms: () =>
+    command<BuildPlatform[]>("get_build_platforms"),
+
+  saveRuntime: (platform: string) =>
+    command<string | null>("save_runtime", { platform }),
+
   testDatabase: (config: DatabaseConfig) =>
     command<DatabaseInfo>("test_database", { config }),
 
@@ -89,6 +96,12 @@ export const api = {
 
   runLauncher: (executable: string) =>
     command<void>("run_launcher", { executable }),
+
+  saveInstaller: (installer: string) =>
+    command<string | null>("save_installer", { installer }),
+
+  saveInstallers: (installers: string[]) =>
+    command<string | null>("save_installers", { installers }),
 
   register: (payload: {
     username: string;

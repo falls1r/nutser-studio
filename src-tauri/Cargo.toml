@@ -1,6 +1,6 @@
 [package]
 name = "nutser"
-version = "1.0.1"
+version = "1.0.2"
 description = "Constructor of private game launchers with accounts, optional 2FA and e-mail verification"
 authors = ["falls1r"]
 license = "PolyForm-Noncommercial-1.0.0"
@@ -36,6 +36,10 @@ chacha20poly1305 = "0.10"
 tiny_http = "0.12"
 ureq = { version = "2.12", features = ["json"] }
 zip = "2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_UI_WindowsAndMessaging"] }
 
 [profile.release]
 codegen-units = 1

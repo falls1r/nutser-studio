@@ -17,7 +17,7 @@ Nutser работает в двух режимах:
 только сессию через локальный API лаунчера.
 
 > Готовые файлы этой версии — установщик
-> `build/Nutser Studio_1.0.1_x64-setup.exe`. Studio ставится через setup;
+> `build/Nutser Studio_1.0.2_x64-setup.exe`. Studio ставится через setup;
 > портативная версия в релиз не входит.
 
 ---
@@ -114,7 +114,7 @@ npm run tauri dev
 
 ## Как создать лаунчер
 
-1. Установите Nutser Studio через `Nutser Studio_1.0.1_x64-setup.exe` и запустите её.
+1. Установите Nutser Studio через `Nutser Studio_1.0.2_x64-setup.exe` и запустите её.
 2. Укажите **название лаунчера** (например, `Nutser`) — оно станет именем
    готового клиента, папки и exe-файла.
 3. Заполните первую игру. Кнопка **«Добавить игру»** добавляет вторую, третью
@@ -138,6 +138,8 @@ npm run tauri dev
 Логотип сохраняется в зашифрованном профиле и заменяет стандартную иконку в
 собранном клиенте: в шапке и на экране входа. Без выбора используется
 стандартный логотип.
+Логотип также становится иконкой exe-файла, окна и панели задач готового
+клиента. Иконка Nutser Studio — фирменная «N» из меню.
 
 
 ### Описание, скриншоты и трейлер
@@ -527,7 +529,7 @@ npm run tauri build
 
 Результат для распространения — только установщик:
 
-- `src-tauri/target/release/bundle/nsis/Nutser Studio_1.0.1_x64-setup.exe` —
+- `src-tauri/target/release/bundle/nsis/Nutser Studio_1.0.2_x64-setup.exe` —
   setup-версия Nutser Studio;
 - `src-tauri/target/release/nutser-server.exe` — сервер аккаунтов (собирается
   отдельно: `cargo build --release --bin nutser-server`).

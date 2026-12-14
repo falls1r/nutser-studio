@@ -542,7 +542,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                   <div className="builder-head">
                     <div>
                       <span className="eyebrow">НОВЫЙ ПРОЕКТ</span>
-                      <h2>Лаунчер игры</h2>
+                      <h2>Лаунчер игр</h2>
                     </div>
                     <span className="live-badge">
                       <span className="status-dot" />

@@ -491,6 +491,107 @@ pub fn validate_build_input(payload: &BuildLauncherPayload) -> ApiResult<()> {
     Ok(())
 }
 
+/// Подменяет иконку exe на выбранный логотип (Windows).
+///
+/// Обновляет группу иконок 32512 и ресурсы RT_ICON 1..7 (16–256 px),
+/// которые использует Tauri/Explorer. Ошибка не должна ломать сборку:
+/// окно всё равно получит иконку через `setIcon`.
+#[cfg(windows)]
+fn apply_exe_icon(exe: &Path, logo_data_url: &str) -> Result<(), String> {
+    use base64::Engine as _;
+    use image::ImageEncoder as _;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::LibraryLoader::{
+        BeginUpdateResourceW, EndUpdateResourceW, UpdateResourceW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{RT_GROUP_ICON, RT_ICON};
+
+    let encoded = logo_data_url
+        .split_once(',')
+        .map(|(_, data)| data.trim())
+        .ok_or_else(|| "логотип не является data URL".to_string())?;
+    let raw = base64::engine::general_purpose::STANDARD
+        .decode(encoded)
+        .map_err(|error| format!("base64: {error}"))?;
+    let source = image::load_from_memory(&raw).map_err(|error| format!("decode: {error}"))?;
+
+    const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
+    let mut images: Vec<(u32, Vec<u8>)> = Vec::with_capacity(SIZES.len());
+    for size in SIZES {
+        let scaled = source
+            .resize_exact(size, size, image::imageops::FilterType::Lanczos3)
+            .to_rgba8();
+        let mut png = Vec::new();
+        image::codecs::png::PngEncoder::new(&mut png)
+            .write_image(scaled.as_raw(), size, size, image::ExtendedColorType::Rgba8)
+            .map_err(|error| format!("png: {error}"))?;
+        images.push((size, png));
+    }
+
+    // GRPICONDIR + GRPICONDIRENTRY для новой группы.
+    let mut group = Vec::new();
+    group.extend_from_slice(&0u16.to_le_bytes());
+    group.extend_from_slice(&1u16.to_le_bytes());
+    group.extend_from_slice(&(images.len() as u16).to_le_bytes());
+    for (index, (size, png)) in images.iter().enumerate() {
+        let dimension = if *size >= 256 { 0 } else { *size as u8 };
+        group.push(dimension);
+        group.push(dimension);
+        group.push(0);
+        group.push(0);
+        group.extend_from_slice(&1u16.to_le_bytes());
+        group.extend_from_slice(&32u16.to_le_bytes());
+        group.extend_from_slice(&(png.len() as u32).to_le_bytes());
+        group.extend_from_slice(&((index as u16) + 1).to_le_bytes());
+    }
+
+    let wide: Vec<u16> = exe
+        .as_os_str()
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
+
+    unsafe {
+        let handle = BeginUpdateResourceW(wide.as_ptr(), 0);
+        if handle.is_null() {
+            return Err("BeginUpdateResource".to_string());
+        }
+        let mut success = true;
+        for (index, (_, png)) in images.iter().enumerate() {
+            let id = (index as u16) + 1;
+            let name = id as usize as *const u16;
+            if UpdateResourceW(
+                handle,
+                RT_ICON,
+                name,
+                1033,
+                png.as_ptr() as *const core::ffi::c_void,
+                png.len() as u32,
+            ) == 0
+            {
+                success = false;
+                break;
+            }
+        }
+        if success {
+            let group_name = 32512usize as *const u16;
+            success = UpdateResourceW(
+                handle,
+                RT_GROUP_ICON,
+                group_name,
+                1033,
+                group.as_ptr() as *const core::ffi::c_void,
+                group.len() as u32,
+            ) != 0;
+        }
+        let _ = EndUpdateResourceW(handle, if success { 0 } else { 1 });
+        if !success {
+            return Err("UpdateResource".to_string());
+        }
+    }
+    Ok(())
+}
+
 pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDto> {
     if cfg!(debug_assertions) && !cfg!(test) {
         return Err(ApiError::new(
@@ -601,6 +702,16 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
             format!("{} -> {}: {error}", current_exe.display(), target_exe.display()),
         )
     })?;
+
+    #[cfg(windows)]
+    {
+        let logo = payload.logo_data_url.trim();
+        if !logo.is_empty() {
+            if let Err(error) = apply_exe_icon(&target_exe, logo) {
+                eprintln!("[nutser] иконка лаунчера не заменена: {error}");
+            }
+        }
+    }
 
     let profile = LauncherProfile {
         schema_version: SCHEMA_VERSION,

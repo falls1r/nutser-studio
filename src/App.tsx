@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
-import { api, isPreviewMode } from "./lib/api";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { Image as TauriImage } from "@tauri-apps/api/image";
+import { api, isPreviewMode, isTauri } from "./lib/api";
 import type { RuntimeInfo, Session } from "./lib/types";
 import { Ambient } from "./components/Ambient";
 import { LogoMark } from "./components/Logo";
@@ -22,6 +24,50 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = "light";
   }, []);
+
+  useEffect(() => {
+    const src = runtime?.mode === "player" ? runtime.profile?.logoDataUrl : "";
+    if (!src || !isTauri) return;
+    let cancelled = false;
+    const image = new window.Image();
+    image.onload = () => {
+      void (async () => {
+        try {
+          const size = 256;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const context = canvas.getContext("2d");
+          if (!context) return;
+          const scale = Math.min(size / image.width, size / image.height);
+          const width = Math.max(1, Math.round(image.width * scale));
+          const height = Math.max(1, Math.round(image.height * scale));
+          context.drawImage(
+            image,
+            (size - width) / 2,
+            (size - height) / 2,
+            width,
+            height,
+          );
+          const pixels = context.getImageData(0, 0, size, size).data;
+          if (cancelled) return;
+          const icon = await TauriImage.new(
+            new Uint8Array(pixels.buffer),
+            size,
+            size,
+          );
+          await getCurrentWindow().setIcon(icon);
+          await icon.close();
+        } catch {
+          // Иконка окна не критична для работы лаунчера.
+        }
+      })();
+    };
+    image.src = src;
+    return () => {
+      cancelled = true;
+    };
+  }, [runtime?.mode, runtime?.profile?.logoDataUrl]);
 
   useEffect(() => {
     if (runtime?.mode !== "player") return;

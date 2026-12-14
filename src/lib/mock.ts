@@ -47,6 +47,7 @@ const demoUser: MockUser = {
 const profile = {
   schemaVersion: 4,
   id: "preview01",
+  launcherName: "Nutser",
   gameName: "Neon Horizon",
   gameExecutable: "C:\\Games\\Neon Horizon\\NeonHorizon.exe",
   gameArguments: "-dx12 -novid",
@@ -400,11 +401,13 @@ export async function mockCommand(
         return "C:\\Games\\Launchers";
       case "build_launcher": {
         const payload = requirePayload<BuildPayload>(args);
+        const launcherName = payload.launcherName?.trim() || payload.gameName;
         await delay(900);
         return {
-          directory: `${payload.outputDir}\\${payload.gameName} Launcher`,
-          executable: `${payload.outputDir}\\${payload.gameName} Launcher\\${payload.gameName} Launcher.exe`,
+          directory: `${payload.outputDir}\\${launcherName} Launcher`,
+          executable: `${payload.outputDir}\\${launcherName} Launcher\\${launcherName} Launcher.exe`,
           profileId: "preview01",
+          launcherName,
           gameName: payload.gameName,
           database:
             payload.auth?.mode === "server"

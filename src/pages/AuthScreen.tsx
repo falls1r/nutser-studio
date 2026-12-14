@@ -91,7 +91,11 @@ export function AuthScreen({
   runtime,
   onAuthenticated,
 }: AuthScreenProps) {
-  const gameName = runtime.profile?.gameName ?? "Лаунчер";
+  const launcherName =
+    runtime.profile?.launcherName?.trim() ||
+    runtime.profile?.gameName ||
+    "Лаунчер";
+  const gameName = runtime.profile?.gameName || launcherName;
 
   const [view, setView] = useState<AuthView>("login");
   const [identifier, setIdentifier] = useState("");
@@ -193,7 +197,7 @@ export function AuthScreen({
     <div className="auth-screen">
       <TitleBar
         mode="player"
-        gameName={gameName}
+        gameName={launcherName}
         logo={runtime.profile?.logoDataUrl}
       />
 
@@ -218,7 +222,7 @@ export function AuthScreen({
               </div>
               <div className="story-game-copy">
                 <small>ТЕКУЩИЙ ЛАУНЧЕР</small>
-                <strong>{gameName}</strong>
+                <strong>{launcherName}</strong>
               </div>
               <span className="story-game-status">
                 <span className="status-dot" />

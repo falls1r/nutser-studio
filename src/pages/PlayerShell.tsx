@@ -281,7 +281,7 @@ export function PlayerShell({
     <div className="player-screen">
       <TitleBar
         mode="player"
-        gameName={runtime.profile?.gameName}
+        gameName={runtime.profile?.launcherName?.trim() || runtime.profile?.gameName}
         logo={runtime.profile?.logoDataUrl}
       />
 

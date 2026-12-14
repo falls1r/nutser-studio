@@ -82,7 +82,7 @@ fn initial_state(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error
                 db: Arc::new(database),
                 challenges: Arc::new(ChallengeStore::default()),
                 email: launcher_profile.email.clone(),
-                game_name: launcher_profile.game_name.clone(),
+                game_name: launcher_profile.display_name().to_string(),
             };
             (service, Some(launcher_profile))
         }
@@ -193,7 +193,7 @@ pub fn run() {
             };
             if let Some(launcher_profile) = &state.profile {
                 if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.set_title(&launcher_profile.game_name);
+                    let _ = window.set_title(launcher_profile.display_name());
                     // Готовый лаунчер открывается бордерлесс: без системной рамки,
                     // на весь экран поверх рабочего стола.
                     let _ = window.maximize();

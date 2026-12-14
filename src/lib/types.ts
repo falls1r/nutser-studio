@@ -46,6 +46,7 @@ export interface GameEntry {
 export interface LauncherProfile {
   schemaVersion: number;
   id: string;
+  launcherName: string;
   gameName: string;
   gameExecutable: string;
   gameArguments: string;
@@ -168,6 +169,7 @@ export interface Dashboard {
 }
 
 export interface BuildPayload {
+  launcherName: string;
   gameName: string;
   executable: string;
   arguments: string;
@@ -184,6 +186,7 @@ export interface BuildResult {
   directory: string;
   executable: string;
   profileId: string;
+  launcherName: string;
   gameName: string;
   database: string;
   auth: string;

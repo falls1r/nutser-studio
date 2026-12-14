@@ -68,6 +68,9 @@ pub struct GameEntry {
 pub struct LauncherProfile {
     pub schema_version: u32,
     pub id: String,
+    /// Название лаунчера (бренд клиента). Пусто — используется имя основной игры.
+    #[serde(default)]
+    pub launcher_name: String,
     pub game_name: String,
     pub game_executable: String,
     pub game_arguments: String,
@@ -147,6 +150,16 @@ impl EmailConfig {
 }
 
 impl LauncherProfile {
+    /// Название готового клиента: имя лаунчера, иначе имя основной игры.
+    pub fn display_name(&self) -> &str {
+        let launcher = self.launcher_name.trim();
+        if launcher.is_empty() {
+            self.game_name.trim()
+        } else {
+            launcher
+        }
+    }
+
     pub fn game_entries(&self) -> Vec<GameEntry> {
         if !self.games.is_empty() {
             return self.games.clone();
@@ -213,6 +226,8 @@ pub struct RuntimeInfo {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildLauncherPayload {
+    #[serde(default)]
+    pub launcher_name: String,
     pub game_name: String,
     pub executable: String,
     pub arguments: String,
@@ -236,6 +251,7 @@ pub struct BuildResultDto {
     pub directory: String,
     pub executable: String,
     pub profile_id: String,
+    pub launcher_name: String,
     pub game_name: String,
     pub database: String,
     pub auth: String,
@@ -373,6 +389,11 @@ pub fn validate_build_input(payload: &BuildLauncherPayload) -> ApiResult<()> {
     };
     if games.is_empty() {
         return Err(ApiError::validation("Добавьте хотя бы одну игру."));
+    }
+    if payload.launcher_name.trim().chars().count() > 64 {
+        return Err(ApiError::validation(
+            "Название лаунчера должно содержать не больше 64 символов.",
+        ));
     }
     for (index, game) in games.iter().enumerate() {
         let name = game.name.trim();
@@ -542,19 +563,27 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
         }
     }
     let primary = games.first().cloned().unwrap_or_default();
+    let launcher_name = {
+        let configured = payload.launcher_name.trim();
+        if configured.is_empty() {
+            primary.name.clone()
+        } else {
+            configured.to_string()
+        }
+    };
 
     let current_exe = std::env::current_exe()?;
     let output_root = Path::new(payload.output_dir.trim());
     let folder_name = format!(
         "{} — Launcher",
-        sanitize_file_name(&primary.name)
+        sanitize_file_name(&launcher_name)
     );
     let mut target_dir = output_root.join(folder_name);
     let mut suffix = 2;
     while target_dir.exists() {
         target_dir = output_root.join(format!(
             "{} ({suffix})",
-            sanitize_file_name(&primary.name)
+            sanitize_file_name(&launcher_name)
         ));
         suffix += 1;
     }
@@ -563,7 +592,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
 
     let exe_name = format!(
         "{} Launcher.exe",
-        sanitize_file_name(&primary.name)
+        sanitize_file_name(&launcher_name)
     );
     let target_exe = target_dir.join(&exe_name);
     std::fs::copy(&current_exe, &target_exe).map_err(|error| {
@@ -576,6 +605,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
     let profile = LauncherProfile {
         schema_version: SCHEMA_VERSION,
         id: crate::auth::random_token(8),
+        launcher_name: launcher_name.clone(),
         game_name: primary.name.clone(),
         game_executable: primary.executable.clone(),
         game_arguments: primary.arguments.clone(),
@@ -596,7 +626,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
          Аккаунты, безопасность и запуск игры настроены автоматически.\n\
          Не изменяйте и не удаляйте файлы лаунчера — это может нарушить его работу.\n\
          По вопросам доступа к аккаунту обращайтесь к администратору игры.\n",
-        name = profile.game_name,
+        name = launcher_name,
         exe = exe_name,
     );
     std::fs::write(target_dir.join("README.txt"), readme)?;
@@ -605,6 +635,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
         directory: target_dir.to_string_lossy().to_string(),
         executable: target_exe.to_string_lossy().to_string(),
         profile_id: profile.id,
+        launcher_name: launcher_name.clone(),
         game_name: profile.game_name,
         database: if profile.auth.is_server() {
             "онлайн-сервер".to_string()
@@ -688,6 +719,7 @@ mod tests {
     fn builds_portable_launcher_folder() {
         let root = temp_root();
         let payload = BuildLauncherPayload {
+            launcher_name: "Neon Horizon".to_string(),
             game_name: "Neon Horizon".to_string(),
             executable: r"C:\Windows\System32\notepad.exe".to_string(),
             arguments: "-dx12 -novid".to_string(),
@@ -727,6 +759,7 @@ mod tests {
     fn rejects_invalid_build_input() {
         let root = temp_root();
         let payload = BuildLauncherPayload {
+            launcher_name: String::new(),
             game_name: "Test".to_string(),
             executable: root.join("missing.exe").to_string_lossy().to_string(),
             arguments: String::new(),
@@ -747,6 +780,7 @@ mod tests {
     fn builds_launcher_with_multiple_games() {
         let root = temp_root();
         let payload = BuildLauncherPayload {
+            launcher_name: "Nutser".to_string(),
             game_name: "First".to_string(),
             executable: r"C:\Windows\System32\notepad.exe".to_string(),
             arguments: String::new(),
@@ -801,6 +835,14 @@ mod tests {
         )
         .unwrap();
         assert_eq!(profile.games.len(), 2);
+        assert_eq!(profile.launcher_name, "Nutser");
+        assert_eq!(profile.display_name(), "Nutser");
+        assert_eq!(result.launcher_name, "Nutser");
+        assert!(Path::new(&result.executable)
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .contains("Nutser Launcher"));
         let games = profile.game_profiles();
         assert_eq!(games[0].name, "First");
         assert_eq!(games[1].name, "Second");

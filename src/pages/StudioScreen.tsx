@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   AlertCircle,
+  AppWindow,
   ArrowRight,
   Check,
   ChevronRight,
@@ -51,6 +52,7 @@ interface StudioScreenProps {
 }
 
 interface StudioForm {
+  launcherName: string;
   gameName: string;
   executable: string;
   arguments: string;
@@ -64,6 +66,7 @@ interface TestState {
 }
 
 const initialForm: StudioForm = {
+  launcherName: "Nutser",
   gameName: "",
   executable: "",
   arguments: "",
@@ -146,7 +149,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BuildResult | null>(null);
 
-  const previewName = games[0]?.name.trim() || "Название игры";
+  const previewName = form.launcherName.trim() || "Nutser";
   const databaseReady =
     database.kind === "sqlite" || database.url.trim().length > 0;
   const serverMode = auth.mode === "server";
@@ -156,12 +159,21 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
   const canBuild = useMemo(
     () =>
       !runtime.devBuild &&
+      form.launcherName.trim().length > 0 &&
       gamesReady &&
       form.outputDir.trim().length > 0 &&
       (serverMode
         ? auth.serverUrl.trim().length > 0
         : database.kind === "sqlite" || database.url.trim().length > 0),
-    [runtime.devBuild, gamesReady, form.outputDir, database, auth, serverMode],
+    [
+      runtime.devBuild,
+      form.launcherName,
+      gamesReady,
+      form.outputDir,
+      database,
+      auth,
+      serverMode,
+    ],
   );
 
   const update = (field: keyof StudioForm, value: string) => {
@@ -375,6 +387,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
     try {
       const first = games[0];
       const built = await api.buildLauncher({
+        launcherName: form.launcherName.trim(),
         gameName: first?.name.trim() ?? "",
         executable: first?.executable.trim() ?? "",
         arguments: first?.arguments.trim() ?? "",
@@ -400,7 +413,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
         logoDataUrl,
       });
       setResult(built);
-      toast.push("success", "Лаунчер собран", `${built.gameName} готов к запуску.`);
+      toast.push("success", "Лаунчер собран", `${built.launcherName || built.gameName} готов к запуску.`);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Не удалось собрать лаунчер.");
     } finally {
@@ -594,6 +607,30 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         </span>
                       </div>
                     )}
+                    <div className="launcher-name-field">
+                      <label className="field">
+                        <span className="field-label">Название лаунчера</span>
+                        <div className="field-control plain">
+                          <AppWindow size={16} />
+                          <input
+                            value={form.launcherName}
+                            onChange={(event) =>
+                              update("launcherName", event.target.value)
+                            }
+                            placeholder="Nutser"
+                            maxLength={64}
+                            spellCheck={false}
+                          />
+                          <span className="field-counter">
+                            {form.launcherName.length}/64
+                          </span>
+                        </div>
+                        <small className="field-hint">
+                          Имя готового клиента, папки и exe. Игры добавляются ниже.
+                        </small>
+                      </label>
+                    </div>
+
                     <div className="game-list">
                       {games.map((game, index) => (
                         <div className="db-picker game-picker" key={index}>
@@ -1344,7 +1381,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                   <span className="eyebrow">СБОРКА ЗАВЕРШЕНА</span>
                   <h2>Лаунчер готов</h2>
                   <p>
-                    Отдельный клиент для <strong>{result.gameName}</strong> сохранён
+                    Отдельный клиент <strong>{result.launcherName || result.gameName}</strong> сохранён
                     со своей базой аккаунтов, регистрацией, подтверждением e-mail
                     и 2FA по желанию.
                   </p>

@@ -1,6 +1,6 @@
 [package]
 name = "nutser"
-version = "1.0.0"
+version = "1.0.1"
 description = "Constructor of private game launchers with accounts, optional 2FA and e-mail verification"
 authors = ["falls1r"]
 license = "PolyForm-Noncommercial-1.0.0"

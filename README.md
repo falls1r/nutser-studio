@@ -17,7 +17,7 @@ Nutser работает в двух режимах:
 только сессию через локальный API лаунчера.
 
 > Готовые файлы этой версии — установщик
-> `build/Nutser Studio_1.0.2_x64-setup.exe`. Studio ставится через setup;
+> `build/Nutser Studio_1.0.3_x64-setup.exe`. Studio ставится через setup;
 > портативная версия в релиз не входит.
 
 ---
@@ -114,7 +114,7 @@ npm run tauri dev
 
 ## Как создать лаунчер
 
-1. Установите Nutser Studio через `Nutser Studio_1.0.2_x64-setup.exe` и запустите её.
+1. Установите Nutser Studio через `Nutser Studio_1.0.3_x64-setup.exe` и запустите её.
 2. Укажите **название лаунчера** (например, `Nutser`) — оно станет именем
    готового клиента, папки и exe-файла.
 3. Заполните первую игру. Кнопка **«Добавить игру»** добавляет вторую, третью
@@ -277,7 +277,7 @@ cargo build --release --bin nutser-server
 
 ```powershell
 $env:NUTSER_SERVER_BIND = "127.0.0.1:8787"
-$env:NUTSER_GAME_NAME = "Neon Horizon"
+$env:NUTSER_GAME_NAME = "Nutser Game's"
 $env:NUTSER_DB_KIND = "postgres"
 $env:NUTSER_DB_URL = "postgres://nutser_app:strong-password@127.0.0.1:5432/nutser"
 .\target\release\nutser-server.exe
@@ -405,7 +405,7 @@ Authorization: Bearer <NUTSER_SESSION>
   "displayName": "Nutser",
   "emailVerified": true,
   "expiresAt": 1765500000,
-  "game": "Neon Horizon"
+  "game": "Nutser Game's"
 }
 ```
 
@@ -529,7 +529,7 @@ npm run tauri build
 
 Результат для распространения — только установщик:
 
-- `src-tauri/target/release/bundle/nsis/Nutser Studio_1.0.2_x64-setup.exe` —
+- `src-tauri/target/release/bundle/nsis/Nutser Studio_1.0.3_x64-setup.exe` —
   setup-версия Nutser Studio;
 - `src-tauri/target/release/nutser-server.exe` — сервер аккаунтов (собирается
   отдельно: `cargo build --release --bin nutser-server`).

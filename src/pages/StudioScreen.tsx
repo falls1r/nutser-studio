@@ -66,7 +66,7 @@ interface TestState {
 }
 
 const initialForm: StudioForm = {
-  launcherName: "Nutser",
+  launcherName: "",
   gameName: "",
   executable: "",
   arguments: "",
@@ -149,7 +149,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BuildResult | null>(null);
 
-  const previewName = form.launcherName.trim() || "Nutser";
+  const previewName = form.launcherName.trim() || "Лаунчер игр";
   const databaseReady =
     database.kind === "sqlite" || database.url.trim().length > 0;
   const serverMode = auth.mode === "server";
@@ -668,7 +668,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                 onChange={(event) =>
                                   updateGame(index, { name: event.target.value })
                                 }
-                                placeholder="Neon Horizon"
+                                placeholder="Nutser Game's"
                                 maxLength={64}
                               />
                               <span className="field-counter">

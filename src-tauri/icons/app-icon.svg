@@ -1,19 +1,13 @@
 <svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="shine" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(330 200) rotate(48) scale(430)">
-      <stop stop-color="#FFFFFF" stop-opacity="0.45"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    <radialGradient id="shine" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(300 180) rotate(48) scale(520)">
+      <stop stop-color="#7EA9FF" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#7EA9FF" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="body" x1="120" y1="80" x2="900" y2="944" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2C528F"/>
-      <stop offset="0.62" stop-color="#112A52"/>
-      <stop offset="1" stop-color="#0A1830"/>
-    </linearGradient>
   </defs>
-  <rect x="16" y="16" width="992" height="992" rx="278" fill="url(#body)"/>
+  <rect x="16" y="16" width="992" height="992" rx="278" fill="#050505"/>
   <rect x="16" y="16" width="992" height="992" rx="278" fill="url(#shine)"/>
-  <rect x="18" y="18" width="988" height="988" rx="276" stroke="#9CBEFF" stroke-opacity="0.26" stroke-width="4"/>
-  <g transform="translate(512 512) scale(11.8) translate(-32 -32)">
+  <g transform="translate(512 512) scale(13.6) translate(-32 -32)">
     <path fill="#F2F7FF" d="M22 6h20v4h8v4h4v8h4v20h-4v8h-4v4h-8v4H22v-4h-8v-4H10v-8H6V22h4v-8h4v-4h8V6z"/>
     <path fill="#050505" d="M20 20h8v11l8-11h8v24h-8V33l-8 11h-8V20z"/>
   </g>

@@ -48,10 +48,10 @@ const profile = {
   schemaVersion: 4,
   id: "preview01",
   launcherName: "Nutser",
-  gameName: "Neon Horizon",
-  gameExecutable: "C:\\Games\\Neon Horizon\\NeonHorizon.exe",
+  gameName: "Nutser Game's",
+  gameExecutable: "C:\\Games\\Nutser Game's\\NutserGames.exe",
   gameArguments: "-dx12 -novid",
-  gameWorkingDir: "C:\\Games\\Neon Horizon",
+  gameWorkingDir: "C:\\Games\\Nutser Game's",
   studioVersion: "1.0.0",
   createdAt: 1736899200,
   database: { kind: "sqlite", sqlitePath: "", url: "" } as DatabaseConfig,
@@ -69,18 +69,18 @@ const profile = {
   games: [
     {
       id: "neon",
-      name: "Neon Horizon",
-      executable: "C:\\Games\\Neon Horizon\\NeonHorizon.exe",
+      name: "Nutser Game's",
+      executable: "C:\\Games\\Nutser Game's\\NutserGames.exe",
       arguments: "-dx12 -novid",
-      workingDir: "C:\\Games\\Neon Horizon",
+      workingDir: "C:\\Games\\Nutser Game's",
       server: "127.0.0.1:27010",
       serverName: "RU1",
       description:
-        "### Добро пожаловать в Neon Horizon\n\nТактический шутер в неоновом городе.\n\n- Режимы: **штурм** и `сопровождение`\n- Рейтинг и сезонные награды\n\n> Играйте командой и слушайте напарников.",
+        "### Добро пожаловать в Nutser Game's\n\nТактический шутер в неоновом городе.\n\n- Режимы: **штурм** и `сопровождение`\n- Рейтинг и сезонные награды\n\n> Играйте командой и слушайте напарников.",
       downloadUrl: "",
       installed: true,
       screenshots: [
-        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2306142f'/%3E%3Cstop offset='1' stop-color='%23246b8f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='640' height='360' fill='url(%23g)'/%3E%3Ccircle cx='520' cy='90' r='120' fill='%23ffffff' opacity='.08'/%3E%3Ctext x='40' y='200' fill='%23ffffff' font-family='Segoe UI' font-size='52' font-weight='300'%3ENeon Horizon%3C/text%3E%3Ctext x='42' y='240' fill='%23ffffff' opacity='.6' font-family='Segoe UI' font-size='18'%3ETACTICAL URBAN COMBAT%3C/text%3E%3C/svg%3E",
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2306142f'/%3E%3Cstop offset='1' stop-color='%23246b8f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='640' height='360' fill='url(%23g)'/%3E%3Ccircle cx='520' cy='90' r='120' fill='%23ffffff' opacity='.08'/%3E%3Ctext x='40' y='200' fill='%23ffffff' font-family='Segoe UI' font-size='52' font-weight='300'%3ENutser Game's%3C/text%3E%3Ctext x='42' y='240' fill='%23ffffff' opacity='.6' font-family='Segoe UI' font-size='18'%3ETACTICAL URBAN COMBAT%3C/text%3E%3C/svg%3E",
       ],
       trailerUrl: "",
       role: "main",
@@ -228,7 +228,7 @@ function setupFor(account: string): SetupChallenge["setup"] {
     secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
     otpauthUrl: `otpauth://totp/Neon%20Horizon:${encodeURIComponent(account)}?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Neon%20Horizon`,
     qrDataUrl: pseudoQr(),
-    issuer: "Neon Horizon",
+    issuer: "Nutser Game's",
     account,
   };
 }
@@ -240,7 +240,7 @@ function activities(): Activity[] {
       id: 5,
       kind: "game",
       title: gameRunning ? "Игра запущена" : "Сессия завершена",
-      detail: gameRunning ? "Neon Horizon · PID 4820" : "Neon Horizon · 1 ч 42 мин",
+      detail: gameRunning ? "Nutser Game's · PID 4820" : "Nutser Game's · 1 ч 42 мин",
       createdAt: base - 600,
     },
     {
@@ -254,7 +254,7 @@ function activities(): Activity[] {
       id: 3,
       kind: "game_launch",
       title: "Запуск игры",
-      detail: "Neon Horizon · 2 ч 15 мин",
+      detail: "Nutser Game's · 2 ч 15 мин",
       createdAt: base - 7800,
     },
     {
@@ -367,18 +367,18 @@ export async function mockCommand(
         } satisfies RuntimeInfo;
       case "pick_game_executable":
         await delay(180);
-        return "C:\\Games\\Neon Horizon\\NeonHorizon.exe";
+        return "C:\\Games\\Nutser Game's\\NutserGames.exe";
       case "pick_logo_file":
         await delay(180);
         return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306142f'/%3E%3Cpath d='M32 8l14 10v28L32 56 18 46V18z' fill='%23fff'/%3E%3Cpath d='M24 24h6l10 14V24h6v24h-6L30 34v14h-6z' fill='%2306142f'/%3E%3C/svg%3E";
       case "pick_screenshots":
         await delay(200);
         return [
-          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'%3E%3Crect width='640' height='360' fill='%2306142f'/%3E%3Ctext x='40' y='190' fill='%23fff' font-family='Segoe UI' font-size='46' font-weight='300'%3ENeon Horizon%3C/text%3E%3C/svg%3E",
+          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'%3E%3Crect width='640' height='360' fill='%2306142f'/%3E%3Ctext x='40' y='190' fill='%23fff' font-family='Segoe UI' font-size='46' font-weight='300'%3ENutser Game's%3C/text%3E%3C/svg%3E",
         ];
       case "pick_database_file":
         await delay(180);
-        return "C:\\Games\\Neon Horizon\\accounts.db";
+        return "C:\\Games\\Nutser Game's\\accounts.db";
       case "test_database": {
         const config = args.config as DatabaseConfig;
         await delay(650);

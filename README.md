@@ -16,15 +16,11 @@ Nutser работает в двух режимах:
 (PostgreSQL, MySQL/MariaDB или SQLite на стороне сервера) и не попадают на
 компьютер игрока. Игра получает только сессию через локальный API лаунчера.
 
-> Готовые файлы этой версии:
+> Готовые файлы этой версии — в GitHub Releases:
+> https://github.com/falls1r/nutser-studio/releases/tag/v1.0.3-build2
 >
-> - `build/Nutser Studio_1.0.3_x64-setup.exe`
-> - `build/Nutser Studio_1.0.3_x86-setup.exe`
-> - `build/Nutser Studio_1.0.3_arm64-setup.exe`
-> - `build/linux/Nutser Studio_1.0.3_amd64.deb`
-> - `build/linux/Nutser Studio_1.0.3_amd64.AppImage`
-> - `build/linux-arm64/Nutser Studio_1.0.3_arm64.deb`
-> - `build/linux-arm64/Nutser Studio_1.0.3_aarch64.AppImage`
+> Там Windows x64/x86/ARM64 setup, Linux x64/ARM64 `.deb`/`.AppImage`,
+> сервер аккаунтов и `build-assets.zip` для сборки из исходников.
 >
 > Studio ставится через setup; портативная версия в релиз не входит.
 
@@ -535,6 +531,15 @@ GRANT SELECT, INSERT, UPDATE ON game.email_verifications TO 'nutser_admin'@'%';
 
 ## Сборка релиза
 
+Из чистого клона сначала подтяните бинарные ассеты сборки (NSIS и рантаймы
+платформ) — они не хранятся в git, а лежат в `build-assets.zip` релиза:
+
+```powershell
+.\scripts\fetch-assets.ps1
+```
+
+Или на Linux/WSL: `bash scripts/fetch-assets.sh`.
+
 ```powershell
 npm run tauri build
 ```
@@ -550,7 +555,7 @@ npm run tauri build
 - Linux x64: `.deb` и `.AppImage` в `src-tauri/target/release/bundle/`;
 - Linux ARM64: `Nutser Studio_1.0.3_arm64.deb` и
   `Nutser Studio_1.0.3_aarch64.AppImage` (собираются на ARM64-раннере,
-  workflow `linux-arm64-runtime`);
+  workflow `build.yml`);
 - `src-tauri/target/release/nutser-server.exe` — сервер аккаунтов (собирается
   отдельно: `cargo build --release --bin nutser-server`).
 
@@ -576,17 +581,18 @@ x64; каждый лаунчер копирует соответствующий
 всех выбранных платформ.
 
 Linux ARM64-рантайм собирается в CI на `ubuntu-24.04-arm` (workflow
-`linux-arm64-runtime`) и лежит в `src-tauri/runtimes/linux-arm64/nutser`.
+`linux-arm64-runtime`) и входит в `build-assets.zip` релиза.
 Windows-Studio упаковывает его в `..._linux-arm64.run`.
 
 **Windows x64, x86 и ARM64** собираются локально:
 
 ```powershell
+.\scripts\fetch-assets.ps1
 .\scripts\build-windows.ps1 -Arch x64,x86,arm64
 ```
 
 Скрипт добавляет нужные rustup-таргеты, собирает Studio и копирует
-установщики в `build/`:
+установщики в локальную папку `build/` (она не коммитится):
 
 - `Nutser Studio_1.0.3_x64-setup.exe`
 - `Nutser Studio_1.0.3_x86-setup.exe`
@@ -608,7 +614,7 @@ Linux-машину или WSL:
 
 ```bash
 sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
-  librsvg2-dev patchelf libssl-dev libgtk-3-dev
+  librsvg2-dev patchelf libssl-dev libgtk-3-dev unzip
 ./scripts/build-linux.sh x86_64-unknown-linux-gnu   # или aarch64-unknown-linux-gnu
 ```
 

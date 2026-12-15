@@ -6,9 +6,6 @@ on:
     tags:
       - "runtime-*"
 
-permissions:
-  contents: write
-
 jobs:
   runtime:
     runs-on: ubuntu-24.04-arm
@@ -29,23 +26,7 @@ jobs:
           targets: aarch64-unknown-linux-gnu
       - run: npm ci
       - run: npm run tauri build -- --target aarch64-unknown-linux-gnu --no-bundle
-      - run: npm run tauri build -- --target aarch64-unknown-linux-gnu --bundles deb
-      - run: npm run tauri build -- --target aarch64-unknown-linux-gnu --bundles appimage || true
-      - name: Commit Linux ARM64 runtime and Studio bundles
-        run: |
-          mkdir -p src-tauri/runtimes/linux-arm64 build/linux-arm64
-          cp "src-tauri/target/aarch64-unknown-linux-gnu/release/nutser" \
-            src-tauri/runtimes/linux-arm64/nutser
-          cp src-tauri/target/aarch64-unknown-linux-gnu/release/bundle/deb/*.deb \
-            build/linux-arm64/ 2>/dev/null || true
-          cp src-tauri/target/aarch64-unknown-linux-gnu/release/bundle/appimage/*.AppImage \
-            build/linux-arm64/ 2>/dev/null || true
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src-tauri/runtimes/linux-arm64/nutser build/linux-arm64
-          if git diff --cached --quiet; then
-            echo "Linux ARM64 runtime and bundles already up to date"
-          else
-            git commit -m "ci: add Linux ARM64 runtime and Studio bundles"
-            git push origin HEAD:main
-          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64-runtime
+          path: src-tauri/target/aarch64-unknown-linux-gnu/release/nutser

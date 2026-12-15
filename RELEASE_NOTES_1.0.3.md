@@ -61,4 +61,5 @@ chmod +x "Nutser Studio_1.0.3_aarch64.AppImage"
 
 - Linux-лаунчеры (`.run`) требуют GTK/WebKitGTK на машине игрока — они ставятся вместе с `.deb` Studio или системными пакетами.
 - Аккаунты игроков не хранятся на компьютере игрока.
+- Для сборки из исходников: `build-assets.zip` (NSIS и рантаймы платформ) скачивается скриптом `scripts/fetch-assets.*` и не хранится в git.
 - SHA256-суммы файлов — в `SHA256SUMS.txt` (и `server/SHA256SUMS-server.txt`).

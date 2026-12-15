@@ -9,6 +9,11 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 
+# Локальные сборки и бинарные ассеты (скачиваются scripts/fetch-assets.*)
+build/
+src-tauri/nsis/
+src-tauri/runtimes/
+
 # Локальные данные и профили
 *.db
 *.db-shm

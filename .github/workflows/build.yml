@@ -28,6 +28,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Fetch build assets
+        shell: pwsh
+        run: ./scripts/fetch-assets.ps1
       - run: npm ci
       - run: npm run tauri build -- --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
@@ -60,6 +63,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - name: Fetch build assets
+        run: bash scripts/fetch-assets.sh
       - run: npm ci
       - run: npm run tauri build -- --target ${{ matrix.target }} --bundles deb,appimage
       - uses: actions/upload-artifact@v4

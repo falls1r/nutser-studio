@@ -8,9 +8,13 @@ export DEBIAN_FRONTEND=noninteractive
 
 apt-get update
 apt-get install -y \
-  build-essential curl file pkg-config libssl-dev libgtk-3-dev \
+  build-essential curl file pkg-config libssl-dev libgtk-3-dev unzip \
   libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
   patchelf
+
+if [ -f "$ROOT/scripts/fetch-assets.sh" ]; then
+  bash "$ROOT/scripts/fetch-assets.sh" || true
+fi
 
 if ! command -v node >/dev/null 2>&1 || [ "$(node -v | sed 's/^v//' | cut -d. -f1)" -lt 20 ]; then
   curl -fsSL https://deb.nodesource.com/setup_20.x | bash -

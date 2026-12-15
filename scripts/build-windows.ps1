@@ -5,6 +5,14 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
+$fetch = Join-Path $PSScriptRoot "fetch-assets.ps1"
+if (Test-Path $fetch) {
+    $nsisAsset = Join-Path $root "src-tauri\nsis\makensis.exe"
+    $runtimeAsset = Join-Path $root "src-tauri\runtimes\win-x64\nutser.exe"
+    if (-not (Test-Path $nsisAsset) -or -not (Test-Path $runtimeAsset)) {
+        & $fetch
+    }
+}
 $targets = @{
     "x64"   = "x86_64-pc-windows-msvc"
     "x86"   = "i686-pc-windows-msvc"

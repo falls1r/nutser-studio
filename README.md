@@ -23,6 +23,8 @@ Nutser работает в двух режимах:
 > - `build/Nutser Studio_1.0.3_arm64-setup.exe`
 > - `build/linux/Nutser Studio_1.0.3_amd64.deb`
 > - `build/linux/Nutser Studio_1.0.3_amd64.AppImage`
+> - `build/linux-arm64/Nutser Studio_1.0.3_arm64.deb`
+> - `build/linux-arm64/Nutser Studio_1.0.3_aarch64.AppImage`
 >
 > Studio ставится через setup; портативная версия в релиз не входит.
 
@@ -545,8 +547,10 @@ npm run tauri build
   `src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/Nutser Studio_1.0.3_x86-setup.exe`;
 - Windows ARM64:
   `src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/Nutser Studio_1.0.3_arm64-setup.exe`;
-- Linux x64: `.deb` и `.AppImage` в `src-tauri/target/release/bundle/`
-  (собираются на Linux/в WSL или через CI);
+- Linux x64: `.deb` и `.AppImage` в `src-tauri/target/release/bundle/`;
+- Linux ARM64: `Nutser Studio_1.0.3_arm64.deb` и
+  `Nutser Studio_1.0.3_aarch64.AppImage` (собираются на ARM64-раннере,
+  workflow `linux-arm64-runtime`);
 - `src-tauri/target/release/nutser-server.exe` — сервер аккаунтов (собирается
   отдельно: `cargo build --release --bin nutser-server`).
 
@@ -609,7 +613,8 @@ sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
 ```
 
 Результат — `Nutser Studio_1.0.3_amd64.deb` и `Nutser Studio_1.0.3_amd64.AppImage`
-(для ARM64 — `arm64`).
+для x64; для ARM64 — `Nutser Studio_1.0.3_arm64.deb` и
+`Nutser Studio_1.0.3_aarch64.AppImage` (workflow `linux-arm64-runtime`).
 
 Собранный лаунчер на Windows отдаётся как `..._x64-setup.exe` / `..._x86-setup.exe`
 / `..._arm64-setup.exe`. На Linux Studio собирает self-extracting

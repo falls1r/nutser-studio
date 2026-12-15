@@ -9,6 +9,8 @@ Windows:
 Linux:
   linux/Nutser Studio_1.0.3_amd64.deb
   linux/Nutser Studio_1.0.3_amd64.AppImage
+  linux-arm64/Nutser Studio_1.0.3_arm64.deb
+  linux-arm64/Nutser Studio_1.0.3_aarch64.AppImage
 
 Установите Studio и запускайте её из меню «Пуск» / списка приложений.
 В Studio откройте блок «Платформы лаунчера»: выберите Windows x64/x86/ARM64

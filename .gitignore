@@ -14,6 +14,9 @@ build/
 src-tauri/nsis/
 src-tauri/runtimes/
 
+# Релизные заметки живут в GitHub Releases, не в исходниках
+RELEASE_NOTES*.md
+
 # Локальные данные и профили
 *.db
 *.db-shm

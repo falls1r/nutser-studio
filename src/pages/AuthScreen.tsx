@@ -14,12 +14,10 @@ import {
   User,
 } from "lucide-react";
 import { api } from "../lib/api";
-import type {
-  RuntimeInfo,
-  Session,
-} from "../lib/types";
+import type { RuntimeInfo, Session } from "../lib/types";
 import { OtpInput } from "../components/OtpInput";
 import { TitleBar } from "../components/TitleBar";
+import { useI18n } from "../lib/i18n";
 
 type AuthView = "login" | "register" | "totp";
 
@@ -29,6 +27,7 @@ interface AuthScreenProps {
 }
 
 function TotpClock() {
+  const { t } = useI18n();
   const [remaining, setRemaining] = useState(
     30 - (Math.floor(Date.now() / 1000) % 30),
   );
@@ -44,7 +43,7 @@ function TotpClock() {
     <div
       className="totp-clock"
       style={{ "--progress": `${(remaining / 30) * 360}deg` } as React.CSSProperties}
-      title="Код обновляется каждые 30 секунд"
+      title={t("The code refreshes every 30 seconds")}
     >
       <span>{remaining}</span>
     </div>
@@ -67,34 +66,32 @@ function validateRegister(
   confirm: string,
 ): string | null {
   if (username.trim().length < 3 || username.trim().length > 24) {
-    return "Никнейм должен содержать от 3 до 24 символов.";
+    return "Username must be 3 to 24 characters.";
   }
   if (!/^[A-Za-zА-Яа-яЁё0-9_-]+$/.test(username.trim())) {
-    return "В никнейме можно использовать буквы, цифры, «_» и «-».";
+    return "Username may contain letters, digits, _ and -.";
   }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) {
-    return "Введите корректный e-mail.";
+    return "Enter a valid email address.";
   }
   if (password.length < 8) {
-    return "Пароль должен содержать минимум 8 символов.";
+    return "Password must be at least 8 characters.";
   }
   if (!/[A-Za-zА-Яа-яЁё]/.test(password) || !/\d/.test(password)) {
-    return "Пароль должен содержать хотя бы одну букву и одну цифру.";
+    return "Password must contain at least one letter and one digit.";
   }
   if (password !== confirm) {
-    return "Пароли не совпадают.";
+    return "Passwords do not match.";
   }
   return null;
 }
 
-export function AuthScreen({
-  runtime,
-  onAuthenticated,
-}: AuthScreenProps) {
+export function AuthScreen({ runtime, onAuthenticated }: AuthScreenProps) {
+  const { t } = useI18n();
   const launcherName =
     runtime.profile?.launcherName?.trim() ||
     runtime.profile?.gameName ||
-    "Лаунчер";
+    "Launcher";
 
   const [view, setView] = useState<AuthView>("login");
   const [identifier, setIdentifier] = useState("");
@@ -123,7 +120,7 @@ export function AuthScreen({
     event.preventDefault();
     setError(null);
     if (!identifier.trim() || !password) {
-      setError("Введите логин и пароль.");
+      setError(t("Enter your username and password."));
       return;
     }
     setBusy(true);
@@ -137,7 +134,7 @@ export function AuthScreen({
         setView("totp");
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось войти.");
+      setError(caught instanceof Error ? caught.message : t("Could not sign in."));
     } finally {
       setBusy(false);
     }
@@ -148,7 +145,7 @@ export function AuthScreen({
     setError(null);
     const validation = validateRegister(username, email, password, confirm);
     if (validation) {
-      setError(validation);
+      setError(t(validation));
       return;
     }
     setBusy(true);
@@ -161,7 +158,7 @@ export function AuthScreen({
       });
       onAuthenticated(session);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось создать аккаунт.");
+      setError(caught instanceof Error ? caught.message : t("Could not create the account."));
     } finally {
       setBusy(false);
     }
@@ -170,7 +167,7 @@ export function AuthScreen({
   const verifyCode = async (nextCode = code) => {
     if (busy) return;
     if (nextCode.replace(/\D/g, "").length !== 6) {
-      setError("Введите 6-значный код из приложения.");
+      setError(t("Enter the 6-digit code from the app."));
       return;
     }
     setBusy(true);
@@ -183,7 +180,7 @@ export function AuthScreen({
       });
       onAuthenticated(session);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось проверить код.");
+      setError(caught instanceof Error ? caught.message : t("Could not verify the code."));
       setCode("");
     } finally {
       setBusy(false);
@@ -194,26 +191,20 @@ export function AuthScreen({
 
   return (
     <div className="auth-screen">
-      <TitleBar
-        mode="player"
-        gameName={launcherName}
-        logo={runtime.profile?.logoDataUrl}
-      />
+      <TitleBar mode="player" gameName={launcherName} logo={runtime.profile?.logoDataUrl} />
 
       <div className="auth-layout">
         <section className="auth-story">
           <div className="auth-story-main">
-            <span className="eyebrow line-eyebrow">АККАУНТ / БЕЗОПАСНЫЙ ВХОД</span>
+            <span className="eyebrow line-eyebrow">{t("ACCOUNT / SECURE SIGN-IN")}</span>
             <h1>
-              Твой мир.
+              {t("Your world.")}
               <br />
-              <em>Один вход.</em>
+              <em>{t("One sign in.")}</em>
             </h1>
             <p>
-              Единый аккаунт для лаунчера. Вход по паролю, а двухфакторную
-              защиту и подтверждение e-mail можно включить в профиле.
+              {t("One account for the launcher. Sign in with your password; two-factor authentication and email confirmation can be enabled in your profile.")}
             </p>
-
           </div>
         </section>
 
@@ -222,52 +213,52 @@ export function AuthScreen({
             <div className="auth-card-head">
               <span className="auth-card-index">
                 <ShieldCheck size={15} />
-                {isVerify ? "ШАГ 02 / 02" : "БЕЗОПАСНЫЙ ВХОД"}
+                {isVerify ? t("STEP 02 / 02") : t("SECURE SIGN-IN")}
               </span>
             </div>
 
             {view === "login" && (
               <>
                 <div className="auth-heading">
-                  <h2>С возвращением</h2>
-                  <p>Войдите, чтобы запустить лаунчер.</p>
+                  <h2>{t("Welcome back")}</h2>
+                  <p>{t("Sign in to continue to the launcher.")}</p>
                 </div>
                 <div className="auth-tabs">
                   <button className="active" onClick={() => switchView("login")}>
-                    Вход
+                    {t("Sign in")}
                   </button>
-                  <button onClick={() => switchView("register")}>Создать аккаунт</button>
+                  <button onClick={() => switchView("register")}>{t("Create account")}</button>
                 </div>
                 <form className="auth-form" onSubmit={handleLogin}>
                   <label className="field">
-                    <span className="field-label">Логин или e-mail</span>
+                    <span className="field-label">{t("Username or email")}</span>
                     <div className="field-control">
                       <User size={16} />
                       <input
                         value={identifier}
                         onChange={(event) => setIdentifier(event.target.value)}
-                        placeholder="nutser или you@example.com"
+                        placeholder={t("nutser or you@example.com")}
                         autoComplete="username"
                         spellCheck={false}
                       />
                     </div>
                   </label>
                   <label className="field">
-                    <span className="field-label">Пароль</span>
+                    <span className="field-label">{t("Password")}</span>
                     <div className="field-control">
                       <LockKeyhole size={16} />
                       <input
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                         type={showPassword ? "text" : "password"}
-                        placeholder="Ваш пароль"
+                        placeholder={t("Your password")}
                         autoComplete="current-password"
                       />
                       <button
                         type="button"
                         className="field-action"
                         onClick={() => setShowPassword((current) => !current)}
-                        aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                        aria-label={showPassword ? t("Hide password") : t("Show password")}
                       >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
@@ -282,7 +273,7 @@ export function AuthScreen({
                         onChange={(event) => setRemember(event.target.checked)}
                       />
                       <span />
-                      Запомнить на 30 дней
+                      {t("Remember for 30 days")}
                     </label>
                   </div>
 
@@ -294,14 +285,14 @@ export function AuthScreen({
                     ) : (
                       <ShieldCheck size={17} />
                     )}
-                    {busy ? "Проверяем..." : "Войти в лаунчер"}
+                    {busy ? t("Signing in...") : t("Sign in to launcher")}
                     {!busy && <ArrowRight size={17} className="btn-arrow" />}
                   </button>
                 </form>
 
                 <p className="auth-footnote">
-                  Нет аккаунта?{" "}
-                  <button onClick={() => switchView("register")}>Создайте за минуту</button>
+                  {t("No account?")}{" "}
+                  <button onClick={() => switchView("register")}>{t("Create one in a minute")}</button>
                 </p>
               </>
             )}
@@ -309,38 +300,38 @@ export function AuthScreen({
             {view === "register" && (
               <>
                 <div className="auth-heading">
-                  <h2>Создать аккаунт</h2>
-                  <p>Один профиль для лаунчера и всех его игр.</p>
+                  <h2>{t("Create account")}</h2>
+                  <p>{t("One profile for the launcher and all its games.")}</p>
                 </div>
                 <div className="auth-tabs">
-                  <button onClick={() => switchView("login")}>Вход</button>
+                  <button onClick={() => switchView("login")}>{t("Sign in")}</button>
                   <button className="active" onClick={() => switchView("register")}>
-                    Создать аккаунт
+                    {t("Create account")}
                   </button>
                 </div>
                 <form className="auth-form compact" onSubmit={handleRegister}>
                   <div className="field-grid">
                     <label className="field">
-                      <span className="field-label">Никнейм</span>
+                      <span className="field-label">{t("Username")}</span>
                       <div className="field-control">
                         <User size={16} />
                         <input
                           value={username}
                           onChange={(event) => setUsername(event.target.value)}
-                          placeholder="nutser"
+                          placeholder={t("nutser")}
                           autoComplete="username"
                           spellCheck={false}
                         />
                       </div>
                     </label>
                     <label className="field">
-                      <span className="field-label">E-mail</span>
+                      <span className="field-label">{t("Email")}</span>
                       <div className="field-control">
                         <Mail size={16} />
                         <input
                           value={email}
                           onChange={(event) => setEmail(event.target.value)}
-                          placeholder="you@example.com"
+                          placeholder={t("you@example.com")}
                           autoComplete="email"
                           spellCheck={false}
                         />
@@ -348,21 +339,21 @@ export function AuthScreen({
                     </label>
                   </div>
                   <label className="field">
-                    <span className="field-label">Пароль</span>
+                    <span className="field-label">{t("Password")}</span>
                     <div className="field-control">
                       <KeyRound size={16} />
                       <input
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
                         type={showPassword ? "text" : "password"}
-                        placeholder="Минимум 8 символов"
+                        placeholder={t("At least 8 characters")}
                         autoComplete="new-password"
                       />
                       <button
                         type="button"
                         className="field-action"
                         onClick={() => setShowPassword((current) => !current)}
-                        aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                        aria-label={showPassword ? t("Hide password") : t("Show password")}
                       >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
@@ -373,26 +364,26 @@ export function AuthScreen({
                       ))}
                       <em>
                         {password.length === 0
-                          ? "буква + цифра"
+                          ? t("letter + digit")
                           : score <= 1
-                            ? "слабый"
+                            ? t("weak")
                             : score === 2
-                              ? "хороший"
+                              ? t("good")
                               : score === 3
-                                ? "надёжный"
-                                : "отличный"}
+                                ? t("strong")
+                                : t("excellent")}
                       </em>
                     </span>
                   </label>
                   <label className="field">
-                    <span className="field-label">Повторите пароль</span>
+                    <span className="field-label">{t("Repeat password")}</span>
                     <div className="field-control">
                       <LockKeyhole size={16} />
                       <input
                         value={confirm}
                         onChange={(event) => setConfirm(event.target.value)}
                         type={showPassword ? "text" : "password"}
-                        placeholder="Ещё раз"
+                        placeholder={t("Again")}
                         autoComplete="new-password"
                       />
                     </div>
@@ -402,7 +393,7 @@ export function AuthScreen({
 
                   <button className="btn btn-primary btn-wide" disabled={busy}>
                     {busy ? <Loader2 size={17} className="spin" /> : <ShieldCheck size={17} />}
-                    {busy ? "Создаём..." : "Создать аккаунт"}
+                    {busy ? t("Creating...") : t("Create account")}
                     {!busy && <ArrowRight size={17} className="btn-arrow" />}
                   </button>
                 </form>
@@ -415,11 +406,12 @@ export function AuthScreen({
                   <Smartphone size={24} />
                   <span className="verify-pulse" />
                 </div>
-                <span className="eyebrow line-eyebrow">GOOGLE AUTHENTICATOR</span>
-                <h2>Подтвердите вход</h2>
+                <span className="eyebrow line-eyebrow">{t("GOOGLE AUTHENTICATOR")}</span>
+                <h2>{t("Confirm sign-in")}</h2>
                 <p>
-                  Введите 6-значный код для <strong>{account}</strong>.
-                  Он обновляется каждые 30 секунд.
+                  {t("Enter the 6-digit code for {account}. It refreshes every 30 seconds.", {
+                    account,
+                  })}
                 </p>
                 <div className="verify-code-row">
                   <OtpInput
@@ -437,7 +429,7 @@ export function AuthScreen({
                     onChange={(event) => setRemember(event.target.checked)}
                   />
                   <span />
-                  Запомнить это устройство
+                  {t("Remember this device")}
                 </label>
                 {error && <ErrorBanner message={error} />}
                 <button
@@ -446,11 +438,11 @@ export function AuthScreen({
                   onClick={() => void verifyCode()}
                 >
                   {busy ? <Loader2 size={17} className="spin" /> : <ShieldCheck size={17} />}
-                  {busy ? "Проверяем..." : "Подтвердить и войти"}
+                  {busy ? t("Checking...") : t("Confirm and sign in")}
                 </button>
                 <button className="text-back" onClick={() => switchView("login")}>
                   <ArrowLeft size={14} />
-                  Вернуться к паролю
+                  {t("Back to password")}
                 </button>
               </div>
             )}

@@ -898,6 +898,40 @@ pre {
   height: 100%;
 }
 
+.titlebar-locale {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--muted);
+  background: var(--subtle);
+  font-size: 11px;
+}
+
+.titlebar-locale select {
+  max-width: 150px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.titlebar-locale select option {
+  color: #0f172a;
+  background: #ffffff;
+}
+
+html[data-theme="dark"] .titlebar-locale select option {
+  color: #e5edff;
+  background: #0b1220;
+}
+
 .titlebar-btn {
   display: grid;
   place-items: center;

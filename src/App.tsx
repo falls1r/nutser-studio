@@ -7,6 +7,7 @@ import type { RuntimeInfo, Session } from "./lib/types";
 import { Ambient } from "./components/Ambient";
 import { LogoMark } from "./components/Logo";
 import { ToastProvider } from "./components/Toast";
+import { I18nProvider, useI18n } from "./lib/i18n";
 import { AuthScreen } from "./pages/AuthScreen";
 import { StudioScreen } from "./pages/StudioScreen";
 import { PlayerShell } from "./pages/PlayerShell";
@@ -16,10 +17,23 @@ function sessionKey(profileId: string | undefined) {
 }
 
 export default function App() {
+  return (
+    <I18nProvider>
+      <AppContent />
+    </I18nProvider>
+  );
+}
+
+function AppContent() {
+  const { t, setLocale } = useI18n();
   const [runtime, setRuntime] = useState<RuntimeInfo | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [booting, setBooting] = useState(true);
   const [bootError, setBootError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (runtime?.mode === "studio") setLocale("en", false);
+  }, [runtime?.mode, setLocale]);
 
   useEffect(() => {
     let saved: string | null = null;
@@ -65,7 +79,7 @@ export default function App() {
           await getCurrentWindow().setIcon(icon);
           await icon.close();
         } catch {
-          // Иконка окна не критична для работы лаунчера.
+          // The window icon is not critical for the launcher.
         }
       })();
     };
@@ -141,7 +155,7 @@ export default function App() {
       } catch (error) {
         if (!cancelled) {
           setBootError(
-            error instanceof Error ? error.message : "Не удалось запустить лаунчер.",
+            error instanceof Error ? error.message : t("Could not start the launcher."),
           );
         }
       } finally {
@@ -182,7 +196,7 @@ export default function App() {
           <div className="boot-loader">
             <span />
           </div>
-          <p>Запуск лаунчера</p>
+          <p>{t("Starting launcher")}</p>
         </div>
       </div>
     );
@@ -196,11 +210,11 @@ export default function App() {
           <span className="boot-error-icon">
             <AlertCircle size={26} />
           </span>
-          <h1>Лаунчер не запустился</h1>
-          <p>{bootError ?? "Не удалось получить конфигурацию приложения."}</p>
+          <h1>{t("Launcher failed to start")}</h1>
+          <p>{bootError ?? t("Could not load application configuration.")}</p>
           <button className="btn btn-primary" onClick={() => window.location.reload()}>
             <RefreshCw size={16} />
-            Попробовать снова
+            {t("Try again")}
           </button>
         </div>
       </div>

@@ -40,9 +40,9 @@ impl Default for DatabaseKind {
 #[serde(rename_all = "camelCase", default)]
 pub struct DatabaseConfig {
     pub kind: DatabaseKind,
-    /// Пустое значение = портативная база `<папка лаунчера>/data/nutser.db`.
+    /// Empty value = portable database `<launcher folder>/data/nutser.db`.
     pub sqlite_path: String,
-    /// Строка подключения для PostgreSQL или MySQL/MariaDB.
+    /// Connection string for PostgreSQL or MySQL/MariaDB.
     pub url: String,
 }
 
@@ -68,13 +68,13 @@ impl DatabaseConfig {
                     let path = Path::new(self.sqlite_path.trim());
                     if path.is_dir() {
                         return Err(ApiError::validation(
-                            "Путь к базе SQLite указывает на папку. Выберите файл базы.",
+                            "The SQLite database path points to a folder. Choose a database file.",
                         ));
                     }
                     if let Some(parent) = path.parent() {
                         if !parent.as_os_str().is_empty() && !parent.exists() {
                             return Err(ApiError::validation(
-                                "Папка для файла SQLite не найдена.",
+                                "The folder for the SQLite file was not found.",
                             ));
                         }
                     }
@@ -84,7 +84,7 @@ impl DatabaseConfig {
                 let url = self.url.trim();
                 if !url.starts_with("postgres://") && !url.starts_with("postgresql://") {
                     return Err(ApiError::validation(
-                        "Строка подключения PostgreSQL должна начинаться с postgres:// или postgresql://",
+                        "The PostgreSQL connection string must start with postgres:// or postgresql://",
                     ));
                 }
             }
@@ -92,7 +92,7 @@ impl DatabaseConfig {
                 let url = self.url.trim();
                 if !url.starts_with("mysql://") && !url.starts_with("mariadb://") {
                     return Err(ApiError::validation(
-                        "Строка подключения MySQL должна начинаться с mysql:// или mariadb://",
+                        "The MySQL connection string must start with mysql:// or mariadb://",
                     ));
                 }
             }
@@ -109,12 +109,12 @@ impl DatabaseConfig {
         }
     }
 
-    /// Безопасное описание для интерфейса: пароль в URL скрывается.
+    /// Safe description for the UI: the password in the URL is hidden.
     pub fn describe(&self) -> String {
         match self.kind {
             DatabaseKind::Sqlite => {
                 if self.is_portable() {
-                    "data/nutser.db (портативная)".to_string()
+                    "data/nutser.db (portable)".to_string()
                 } else {
                     self.sqlite_path.trim().to_string()
                 }
@@ -338,7 +338,7 @@ impl PgBackend {
         let client = postgres::Client::connect(url, postgres::NoTls).map_err(|error| {
             ApiError::new(
                 "database_connection",
-                format!("Не удалось подключиться к PostgreSQL: {error}"),
+                format!("Could not connect to PostgreSQL: {error}"),
             )
         })?;
         Ok(Self {
@@ -386,7 +386,7 @@ impl Backend for PgBackend {
     fn last_insert_id(&mut self) -> ApiResult<i64> {
         Err(ApiError::internal(
             "database",
-            "last_insert_id не поддерживается для PostgreSQL",
+            "last_insert_id is not supported for PostgreSQL",
         ))
     }
 
@@ -428,13 +428,13 @@ impl MySqlBackend {
         let options = mysql::Opts::from_url(url).map_err(|error| {
             ApiError::new(
                 "database_connection",
-                format!("Некорректная строка подключения MySQL: {error}"),
+                format!("Invalid MySQL connection string: {error}"),
             )
         })?;
         let conn = mysql::Conn::new(options).map_err(|error| {
             ApiError::new(
                 "database_connection",
-                format!("Не удалось подключиться к MySQL: {error}"),
+                format!("Could not connect to MySQL: {error}"),
             )
         })?;
         Ok(Self {
@@ -524,8 +524,8 @@ fn value_i64(value: &DbValue) -> ApiResult<i64> {
         DbValue::Int(value) => Ok(*value),
         DbValue::Text(value) => value
             .parse::<i64>()
-            .map_err(|_| ApiError::internal("database", "ожидалось число")),
-        _ => Err(ApiError::internal("database", "ожидалось число")),
+            .map_err(|_| ApiError::internal("database", "expected a number")),
+        _ => Err(ApiError::internal("database", "expected a number")),
     }
 }
 
@@ -545,7 +545,7 @@ fn value_opt_string(value: &DbValue) -> Option<String> {
 
 fn row_user(row: &[DbValue]) -> ApiResult<UserRow> {
     if row.len() < 11 {
-        return Err(ApiError::internal("database", "неожиданная структура строки users"));
+        return Err(ApiError::internal("database", "unexpected users row structure"));
     }
     Ok(UserRow {
         id: value_i64(&row[0])?,
@@ -595,7 +595,7 @@ impl Database {
                 let path = if config.sqlite_path.trim().is_empty() {
                     default_sqlite
                         .map(Path::to_path_buf)
-                        .ok_or_else(|| ApiError::validation("Укажите файл базы SQLite."))?
+                        .ok_or_else(|| ApiError::validation("Specify the SQLite database file."))?
                 } else {
                     PathBuf::from(config.sqlite_path.trim())
                 };
@@ -641,7 +641,7 @@ impl Database {
             backend.execute(statement, &[])?;
         }
 
-        // Старые базы создавались до появления подтверждения e-mail.
+        // Older databases were created before e-mail confirmation was introduced.
         let (columns_sql, name_index) = match dialect {
             Dialect::Sqlite => ("PRAGMA table_info(users)", 1usize),
             Dialect::Postgres => (
@@ -807,7 +807,7 @@ impl Database {
         rows.first()
             .map(|row| row_user(row))
             .transpose()?
-            .ok_or_else(|| ApiError::not_found("Аккаунт не найден."))
+            .ok_or_else(|| ApiError::not_found("Account not found."))
     }
 
     pub fn username_taken(&self, username: &str) -> ApiResult<bool> {
@@ -1033,7 +1033,7 @@ impl Database {
 
     pub fn require_user(&self, token: &str) -> ApiResult<(UserRow, i64)> {
         if token.trim().is_empty() {
-            return Err(ApiError::unauthorized("Сессия не найдена. Войдите снова."));
+            return Err(ApiError::unauthorized("Session not found. Sign in again."));
         }
         let token_hash = auth::hash_token(token);
         let timestamp = now();
@@ -1045,7 +1045,7 @@ impl Database {
             &[DbValue::text(&token_hash)],
         )?;
         let Some(row) = rows.first() else {
-            return Err(ApiError::unauthorized("Сессия истекла. Войдите снова."));
+            return Err(ApiError::unauthorized("Session expired. Sign in again."));
         };
         let expires_at = value_i64(&row[11])?;
         if expires_at <= timestamp {
@@ -1053,7 +1053,7 @@ impl Database {
                 "DELETE FROM sessions WHERE token_hash = ?",
                 &[DbValue::text(&token_hash)],
             )?;
-            return Err(ApiError::unauthorized("Сессия истекла. Войдите снова."));
+            return Err(ApiError::unauthorized("Session expired. Sign in again."));
         }
         self.execute(
             "UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?",
@@ -1122,7 +1122,7 @@ impl Database {
 fn scalar_i64(rows: &[Vec<DbValue>]) -> ApiResult<i64> {
     rows.first()
         .and_then(|row| row.first())
-        .ok_or_else(|| ApiError::internal("database", "пустой результат запроса"))
+        .ok_or_else(|| ApiError::internal("database", "empty query result"))
         .and_then(value_i64)
 }
 

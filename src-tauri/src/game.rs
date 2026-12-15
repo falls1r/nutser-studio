@@ -18,8 +18,8 @@ pub struct GameRuntime {
     api: Option<GameApi>,
 }
 
-/// Данные игровой сессии. Игра не получает доступ к базе данных: только
-/// одноразовый токен и локальный API лаунчера.
+/// Game session data. The game does not get database access: only
+/// a one-time token and the launcher's local API.
 pub struct GameSession<'a> {
     pub token: &'a str,
     pub username: &'a str,
@@ -36,14 +36,14 @@ pub fn launch(
     if !profile.configured {
         return Err(ApiError::new(
             "game_not_configured",
-            "Игра не подключена к этому лаунчеру.",
+            "The game is not connected to this launcher.",
         ));
     }
 
     if runtime.child.is_some() {
         if let Some(child) = runtime.child.as_mut() {
             if child.try_wait().ok().flatten().is_none() {
-                return Err(ApiError::conflict("Игра уже запущена."));
+                return Err(ApiError::conflict("The game is already running."));
             }
         }
         runtime.child = None;
@@ -54,14 +54,14 @@ pub fn launch(
     }
 
     if process_pid(&profile.executable).is_some() {
-        return Err(ApiError::conflict("Игра уже запущена."));
+        return Err(ApiError::conflict("The game is already running."));
     }
 
     let executable = Path::new(&profile.executable);
     let mut command = crate::hidden_command(executable);
     if !profile.arguments.is_empty() {
         let args = shlex::split(&profile.arguments).ok_or_else(|| {
-            ApiError::validation("Не удалось разобрать аргументы запуска.")
+            ApiError::validation("Could not parse the launch arguments.")
         })?;
         command.args(args);
     }
@@ -79,7 +79,7 @@ pub fn launch(
     command.env("NUTSER_API_KEY", &api.key);
     if !profile.server.trim().is_empty() {
         command.env("NUTSER_GAME_SERVER", profile.server.trim());
-        // Совместимость с Triad Ops master-сервером.
+        // Compatibility with the Triad Ops master server.
         command.env("TRIAD_MASTER_ADDR", profile.server.trim());
     }
     if !profile.server_name.trim().is_empty() {

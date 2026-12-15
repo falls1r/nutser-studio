@@ -36,7 +36,7 @@ impl ApiError {
         eprintln!("[nutser] {context}: {error}");
         Self::new(
             "internal_error",
-            "Что-то пошло не так. Попробуйте ещё раз.",
+            "Something went wrong. Please try again.",
         )
     }
 }

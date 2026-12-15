@@ -75,11 +75,11 @@ impl ChallengeStore {
         let challenge = challenges
             .get(token)
             .cloned()
-            .ok_or_else(|| ApiError::new("challenge_expired", "Код устарел. Начните вход заново."))?;
+            .ok_or_else(|| ApiError::new("challenge_expired", "The code has expired. Start signing in again."))?;
         if challenge.expires_at <= now() {
             return Err(ApiError::new(
                 "challenge_expired",
-                "Время подтверждения истекло. Начните вход заново.",
+                "The confirmation time has expired. Start signing in again.",
             ));
         }
         Ok(challenge)
@@ -141,13 +141,13 @@ pub fn hash_token(token: &str) -> String {
         .collect()
 }
 
-/// Шестизначный код для подтверждения e-mail.
+/// Six-digit code for e-mail confirmation.
 pub fn generate_numeric_code() -> String {
     let value = rand::rng().random_range(0..1_000_000u32);
     format!("{value:06}")
 }
 
-/// Код хранится как SHA-256(salt:code), чтобы база не раскрывала сам код.
+/// The code is stored as SHA-256(salt:code) so the database never exposes the code itself.
 pub fn hash_email_code(salt: &str, code: &str) -> String {
     hash_token(&format!("{salt}:{code}"))
 }
@@ -157,7 +157,7 @@ pub fn normalize_username(value: &str) -> ApiResult<String> {
     let count = value.chars().count();
     if !(3..=24).contains(&count) {
         return Err(ApiError::validation(
-            "Никнейм должен содержать от 3 до 24 символов.",
+            "Username must be 3 to 24 characters.",
         ));
     }
     if !value
@@ -165,12 +165,12 @@ pub fn normalize_username(value: &str) -> ApiResult<String> {
         .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
     {
         return Err(ApiError::validation(
-            "В никнейме можно использовать буквы, цифры, «_» и «-».",
+            "Username may contain letters, digits, _ and -.",
         ));
     }
     if !value.chars().next().is_some_and(|c| c.is_alphanumeric()) {
         return Err(ApiError::validation(
-            "Никнейм должен начинаться с буквы или цифры.",
+            "Username must start with a letter or digit.",
         ));
     }
     Ok(value.to_string())
@@ -184,7 +184,7 @@ pub fn normalize_email(value: &str) -> ApiResult<String> {
         || value.starts_with('@')
         || value.ends_with('.')
     {
-        return Err(ApiError::validation("Введите корректный e-mail."));
+        return Err(ApiError::validation("Enter a valid e-mail address."));
     }
     Ok(value)
 }
@@ -194,7 +194,7 @@ pub fn normalize_display_name(value: &str) -> ApiResult<String> {
     let count = value.chars().count();
     if !(2..=40).contains(&count) {
         return Err(ApiError::validation(
-            "Имя должно содержать от 2 до 40 символов.",
+            "Display name must be 2 to 40 characters.",
         ));
     }
     Ok(value.to_string())
@@ -203,17 +203,17 @@ pub fn normalize_display_name(value: &str) -> ApiResult<String> {
 pub fn validate_password(password: &str) -> ApiResult<()> {
     if password.chars().count() < 8 {
         return Err(ApiError::validation(
-            "Пароль должен содержать минимум 8 символов.",
+            "Password must be at least 8 characters.",
         ));
     }
     if password.chars().count() > 128 {
-        return Err(ApiError::validation("Пароль слишком длинный."));
+        return Err(ApiError::validation("The password is too long."));
     }
     if !password.chars().any(|c| c.is_alphabetic())
         || !password.chars().any(|c| c.is_numeric())
     {
         return Err(ApiError::validation(
-            "Пароль должен содержать хотя бы одну букву и одну цифру.",
+            "Password must contain at least one letter and one digit.",
         ));
     }
     Ok(())
@@ -225,7 +225,7 @@ pub fn normalize_code(code: &str) -> String {
 
 fn totp_for(secret: &str, account: &str, issuer: &str) -> ApiResult<Totp> {
     let secret = Secret::try_from_base32(secret)
-        .map_err(|_| ApiError::new("totp_invalid", "Не удалось прочитать ключ 2FA."))?;
+        .map_err(|_| ApiError::new("totp_invalid", "Could not read the 2FA key."))?;
     Builder::new()
         .with_secret(secret)
         .with_issuer(Some(issuer))

@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-/// Локальный HTTP-API для игры. Игра получает только адрес, одноразовый ключ
-/// и токен сессии — без строки подключения к базе.
+/// Local HTTP API for the game. The game receives only the address, a one-time key
+/// and the session token — never the database connection string.
 pub struct GameApi {
     pub url: String,
     pub key: String,

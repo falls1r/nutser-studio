@@ -1,287 +1,305 @@
 # Nutser Studio
 
-Конструктор игровых лаунчеров с регистрацией, входом, необязательной
-двухфакторной защитой Google Authenticator, подтверждением e-mail и общей
-базой аккаунтов для игры. Написан на Rust (Tauri 2) + React/TypeScript.
+A game launcher builder with registration, sign-in, optional Google Authenticator
+two-factor authentication, e-mail confirmation, and a shared account database for
+your game. Written in Rust (Tauri 2) + React/TypeScript.
 
-Nutser работает в двух режимах:
+Nutser works in two modes:
 
-1. **Nutser Studio (studio)** — приложение-конструктор. Вы выбираете игру,
-   базу данных и папку сохранения, после чего получаете готовый лаунчер.
-2. **Игровой лаунчер (player)** — созданный клиент со своим именем,
-   регистрацией, входом по паролю, необязательными 2FA и подтверждением
-   e-mail, базой аккаунтов и запуском игры.
+1. **Nutser Studio (studio)** — the builder application. You choose a game, a
+   database, and an output folder, then get a finished launcher.
+2. **Game launcher (player)** — the generated client with its own name,
+   registration, password sign-in, optional 2FA and e-mail confirmation, an
+   account database, and game launching.
 
-Один клиент может содержать несколько игр. Аккаунты хранятся на сервере
-(PostgreSQL, MySQL/MariaDB или SQLite на стороне сервера) и не попадают на
-компьютер игрока. Игра получает только сессию через локальный API лаунчера.
+A single client can contain multiple games. Accounts are stored on the server
+(PostgreSQL, MySQL/MariaDB, or server-side SQLite) and never reach the player's
+computer. The game only receives a session through the launcher's local API.
 
-> Готовые файлы этой версии — в GitHub Releases:
+The generated player launcher includes a language selector with 18 locales:
+English, 简体中文, Español, Português (Brasil), Русский, 日本語, 한국어, Français,
+Deutsch, العربية, हिन्दी, Bahasa Indonesia, Türkçe, Polski, ไทย, Tiếng Việt,
+繁體中文, and Español (Latinoamérica). Studio itself is English-only.
+
+> Ready-to-use files for this version are in GitHub Releases:
 > https://github.com/falls1r/nutser-studio/releases/tag/v1.0.3-build2
 >
-> Там Windows x64/x86/ARM64 setup, Linux x64/ARM64 `.deb`/`.AppImage`,
-> сервер аккаунтов и `build-assets.zip` для сборки из исходников.
+> There you will find the Windows x64/x86/ARM64 setup files, Linux x64/ARM64
+> `.deb`/`.AppImage` packages, the account server, and `build-assets.zip` for
+> building from source.
 >
-> Studio ставится через setup; портативная версия в релиз не входит.
+> Studio is installed via setup; a portable version is not included in the release.
 
 ---
 
-## Что умеет
+## Features
 
-- Регистрация и вход игроков (никнейм, e-mail, пароль).
-- Пароли хранятся как Argon2id-хэши.
-- Двухфакторная защита по желанию: игрок сам подключает и отключает
-  Google Authenticator в профиле. Регистрация и вход без 2FA работают сразу.
-- Подтверждение e-mail по коду из письма: статус и кнопка подтверждения
-  находятся в профиле. Требуется SMTP, настроенный в Nutser Studio.
-- Сессии: токен в БД хранится в виде SHA-256, «запомнить на 30 дней» работает.
-- Запуск игры с аргументами и рабочей папкой, отслеживание процесса и остановка.
-- Журнал событий: входы, запуски игры, изменение профиля и пароля.
-- Смена пароля с закрытием остальных сессий.
-- Несколько игр в одном лаунчере: основная, дополнительные, библиотека и запуск.
-- Обложки: скриншоты и трейлер для каждой игры.
-- Описание игры с Markdown: заголовки, списки, ссылки, код.
-- Скачивание игры по ссылке прямо из лаунчера (ZIP или EXE).
-- Серверная выдача доступа к дополнительным играм через Nutser Auth API.
-- Выбор функций при сборке: двухфакторная защита и подтверждение e-mail.
-- Аккаунты только на сервере: лаунчер не хранит базу на компьютере игрока.
-- Проверка подключения к Auth API прямо в конструкторе.
-- Онлайн-режим: лаунчер работает через Nutser Auth API и не хранит доступ к БД.
-- Автономный сервер `nutser-server` для регистрации, входа, 2FA и e-mail.
-- Сборка установщика лаунчера (`..._x64-setup.exe`) — как установщик Studio.
-- Мультиплатформенная сборка из одной Windows-Studio: Windows x64/x86/ARM64
-  и Linux x64; компоненты можно скачать, установщики — скачать все сразу.
-- Передача игре только токена и локального API — без строки подключения к базе.
-- Шифрование профиля лаунчера и скрытие базы из интерфейса игрока.
-- Светлая и тёмная темы, переключатель в заголовке окна.
+- Player registration and sign-in (username, e-mail, password).
+- Passwords stored as Argon2id hashes.
+- Optional two-factor authentication: players enable and disable Google
+  Authenticator themselves in their profile. Registration and sign-in without
+  2FA work immediately.
+- E-mail confirmation via a code sent by e-mail: status and the confirmation
+  button are in the profile. Requires SMTP configured in Nutser Studio.
+- Sessions: the token is stored in the database as SHA-256, and "remember for
+  30 days" works.
+- Game launch with arguments and a working folder, process tracking, and stop.
+- Activity log: sign-ins, game launches, profile and password changes.
+- Password change with all other sessions closed.
+- Multiple games in one launcher: main, extra games, library, and launch.
+- Cover media: screenshots and a trailer for each game.
+- Markdown game description: headings, lists, links, code.
+- Game download by link directly from the launcher (ZIP or EXE).
+- Server-side access grants for extra games via the Nutser Auth API.
+- Feature toggles at build time: two-factor authentication and e-mail confirmation.
+- Account data stays on the server only: the launcher never stores a database
+  on the player's computer.
+- Auth API connection test right in the builder.
+- Online mode: the launcher works through the Nutser Auth API and never stores
+  database credentials.
+- Standalone `nutser-server` for registration, sign-in, 2FA, and e-mail.
+- Launcher installer build (`..._x64-setup.exe`) — just like the Studio installer.
+- Multi-platform build from a single Windows Studio: Windows x64/x86/ARM64 and
+  Linux x64; components can be downloaded individually and installers can be
+  downloaded all at once.
+- Only a token and the local API are passed to the game — never the database
+  connection string.
+- Encrypted launcher profile and the database hidden from the player UI.
+- Light and dark themes with a toggle in the window title bar.
+- Player launcher localization: language selector in the title bar with 18
+  languages, persisted selection, and English fallback.
 
 ---
 
-## 2FA и подтверждение e-mail
+## 2FA and e-mail confirmation
 
-Обе функции необязательны и включаются самим игроком в профиле.
+Both features are optional and are enabled by players themselves in their profile.
 
-**2FA.** При регистрации аккаунт сразу готов к работе: вход выполняется по
-паролю. В разделе «Настройки → Безопасность» игрок нажимает «Подключить 2FA»,
-сканирует QR-код в Google Authenticator (Authy, 1Password и т. п.) и вводит
-6-значный код. Отключение требует пароля. Пока 2FA выключена, вход проходит
-только по паролю.
+**2FA.** After registration, the account is ready to use immediately with password
+sign-in. Under "Settings → Security", the player clicks "Enable 2FA", scans the QR
+code with Google Authenticator (Authy, 1Password, etc.), and enters the 6-digit
+code. Disabling it requires the password. While 2FA is disabled, sign-in works by
+password only.
 
-**E-mail.** В профиле видно, подтверждён адрес или нет. Кнопка «Подтвердить
-e-mail» отправляет на адрес игрока шестизначный код; он действует 10 минут,
-даётся 5 попыток и повторная отправка не чаще раза в минуту. После смены
-e-mail подтверждение сбрасывается.
+**E-mail.** The profile shows whether the address is confirmed. The "Confirm
+e-mail" button sends a six-digit code to the player's address; it is valid for
+10 minutes, allows 5 attempts, and can be resent at most once per minute. Changing
+the e-mail resets confirmation.
 
-Чтобы письма реально отправлялись, при сборке лаунчера в Nutser Studio нужно
-включить SMTP и указать:
+For e-mails to actually be sent, SMTP must be enabled in Nutser Studio when
+building the launcher, with the following settings:
 
-| Параметр | Что указать |
+| Setting | What to enter |
 | --- | --- |
-| SMTP-хост | например `smtp.yandex.ru`, `smtp.gmail.com`, `smtp.mailgun.org` |
-| Порт | 587 для STARTTLS, 465 для TLS, 25 без шифрования |
-| Шифрование | STARTTLS, TLS или без TLS |
-| Логин и пароль | учётные данные ящика; для Gmail — «пароль приложения» |
-| Адрес отправителя | ящик, от имени которого уходит письмо |
-| Имя отправителя | подпись, например название игры или `Nutser` |
+| SMTP host | for example `smtp.yandex.ru`, `smtp.gmail.com`, `smtp.mailgun.org` |
+| Port | 587 for STARTTLS, 465 for TLS, 25 without encryption |
+| Encryption | STARTTLS, TLS, or no TLS |
+| Username and password | mailbox credentials; for Gmail, an "app password" |
+| Sender address | the mailbox the e-mail is sent from |
+| Sender name | display name, for example the game name or `Nutser` |
 
-Без настроенного SMTP вход, регистрация и запуск игры работают, но кнопка
-подтверждения e-mail вернёт понятную ошибку с просьбой настроить почту.
-Письмо отправляется напрямую с компьютера игрока, поэтому SMTP-провайдер
-должен разрешать такие подключения. SMTP-пароль хранится в зашифрованном
-профиле лаунчера; ключ находится внутри самого лаунчера, поэтому используйте
-отдельный ящик только для рассылки кодов.
+Without configured SMTP, sign-in, registration, and game launch still work, but the
+e-mail confirmation button returns a clear error asking to configure mail. The
+e-mail is sent directly from the player's computer, so the SMTP provider must
+allow such connections. The SMTP password is stored in the encrypted launcher
+profile; the key is inside the launcher itself, so use a dedicated mailbox only
+for sending codes.
 
 ---
 
-## Требования
+## Requirements
 
-- Windows 10/11 с WebView2 (в современных сборках уже установлен).
-- Node.js 20+ и npm.
+- Windows 10/11 with WebView2 (already installed in modern builds).
+- Node.js 20+ and npm.
 - Rust stable (`rustup`).
-- Visual Studio Build Tools с C++ (MSVC) и Windows SDK.
-- Для сборки установщика — Tauri CLI (устанавливается через npm).
-- Для PostgreSQL/MySQL — доступный сервер и база с правами на создание таблиц.
+- Visual Studio Build Tools with C++ (MSVC) and the Windows SDK.
+- Tauri CLI for building the installer (installed via npm).
+- For PostgreSQL/MySQL: a reachable server and a database with permission to
+  create tables.
 
 ---
 
-## Запуск в разработке
+## Running in development
 
 ```powershell
 npm install
 npm run tauri dev
 ```
 
-Откроется **Nutser Studio**. Именно здесь создаётся лаунчер.
+**Nutser Studio** opens. This is where launchers are built.
 
-> Предпросмотр интерфейса без Tauri: `npm run dev`, затем откройте
-> `http://localhost:1420/?mode=studio` или `http://localhost:1420/?mode=player`.
-> В браузере работает мок-API (данные в localStorage), для реального запуска
-> игры, проверки базы и диалогов нужен Tauri.
+> UI preview without Tauri: run `npm run dev`, then open
+> `http://localhost:1420/?mode=studio` or `http://localhost:1420/?mode=player`.
+> In the browser, a mock API is used (data is stored in localStorage); real game
+> launch, database checks, and dialogs require Tauri.
 
 ---
 
-## Как создать лаунчер
+## How to create a launcher
 
-1. Установите Nutser Studio через `Nutser Studio_1.0.3_x64-setup.exe` и запустите её.
-2. Укажите **название лаунчера** (например, `Nutser`) — оно станет именем
-   готового клиента, папки и exe-файла.
-3. Заполните первую игру. Кнопка **«Добавить игру»** добавляет вторую, третью
-   и так далее. Первая игра считается главной и открывается в лаунчере
-   по умолчанию.
-4. Для каждой игры выберите исполняемый файл (`.exe`). Рабочая папка
-   подставится автоматически, при необходимости измените её.
-5. Дополнительно добавьте аргументы запуска, например `-dx12 -novid`.
-6. Выберите функции лаунчера: **двухфакторную защиту** и **подтверждение
-   e-mail**. Отключённые функции не появятся у игроков. SMTP и база
-   настраиваются на сервере, а не в клиенте.
-7. Укажите адрес **Nutser Auth API** и нажмите **«Проверить API»**.
-   Аккаунты хранятся только на сервере — на компьютере игрока их нет.
-8. Выберите папку, куда сохранить установщик, и нажмите **«Создать лаунчер»**.
-9. Готовый установщик `Название_версия_x64-setup.exe` появится в выбранной
-   папке. Его можно передать игрокам — установка идёт как у Nutser Studio.
+1. Install Nutser Studio via `Nutser Studio_1.0.3_x64-setup.exe` and launch it.
+2. Enter the **launcher name** (for example, `Nutser`) — it becomes the name of
+   the finished client, its folder, and its exe file.
+3. Fill in the first game. The **"Add game"** button adds a second, third, and so
+   on. The first game is treated as the main game and opens by default in the
+   launcher.
+4. For each game, choose the executable file (`.exe`). The working folder is
+   filled in automatically; change it if needed.
+5. Optionally add launch arguments, for example `-dx12 -novid`.
+6. Choose the launcher features: **two-factor authentication** and **e-mail
+   confirmation**. Disabled features will not appear for players. SMTP and the
+   database are configured on the server, not in the client.
+7. Enter the **Nutser Auth API** address and click **"Test API"**. Accounts are
+   stored on the server only — never on the player's computer.
+8. Choose the folder where the installer should be saved and click **"Create
+   launcher"**.
+9. The finished installer `Name_Version_x64-setup.exe` appears in the selected
+   folder. It can be shared with players — installation works just like Nutser
+   Studio.
 
-### Логотип лаунчера
+### Launcher logo
 
-В блоке **«Логотип лаунчера»** можно выбрать PNG, JPG, WebP или SVG до 1,5 МБ.
-Логотип сохраняется в зашифрованном профиле и заменяет стандартную иконку в
-собранном клиенте: в шапке и на экране входа. Без выбора используется
-стандартный логотип.
-Логотип также становится иконкой exe-файла, окна и панели задач готового
-клиента. Иконка Nutser Studio — фирменная «N» из меню.
+In the **"Launcher logo"** section, you can choose a PNG, JPG, WebP, or SVG file
+up to 1.5 MB. The logo is stored in the encrypted profile and replaces the default
+icon in the built client: in the header and on the sign-in screen. If none is
+selected, the default logo is used.
+The logo also becomes the icon of the exe file, window, and taskbar for the
+finished client. The Nutser Studio icon is the branded "N" from the menu.
 
+### Description, screenshots, and trailer
 
-### Описание, скриншоты и трейлер
+Each game has:
 
-У каждой игры есть:
+- **Description** — Markdown. `### Headings`, lists, **bold**, `code`, links,
+  and quotes are supported. The launcher shows the description on the game page.
+- **Screenshots** — up to 8 PNG/JPG/WebP images. They open in a full-screen viewer.
+- **Trailer** — a link to an MP4/WebM file (plays in the launcher) or to a video
+  page (opens in the browser).
 
-- **Описание** — Markdown. Поддерживаются `### Заголовки`, списки, **жирный**,
-  `код`, ссылки и цитаты. В лаунчере описание отображается на странице игры.
-- **Скриншоты** — до 8 изображений PNG/JPG/WebP. Открываются в полноэкранном
-  просмотре.
-- **Трейлер** — ссылка на MP4/WebM (проигрывается в лаунчере) или на страницу
-  с видео (откроется в браузере).
+### Game download
 
-### Скачивание игры
+In the game card, you can specify a **download link**:
 
-В карточке игры можно указать **ссылку на скачивание**:
+- A ZIP archive — the launcher downloads it and extracts it into the game's
+  working folder.
+- A direct `.exe` — saved as the game executable.
 
-- ZIP-архив — лаунчер скачает его и распакует в рабочую папку игры;
-- прямой `.exe` — будет сохранён как исполняемый файл игры.
+If the game files are not present yet, the player sees a **"Download game"**
+button and download progress. After installation, the button changes to "Start
+game". The link must start with `https://` or `http://`.
 
-Если файла игры ещё нет, игрок увидит кнопку **«Скачать игру»** и прогресс
-загрузки. После установки кнопка сменится на «Запустить игру». Ссылка должна
-начинаться с `https://` или `http://`.
+Each game has a role:
 
-У каждой игры есть роль:
+- **Main** — available to all launcher players.
+- **Extra** — can be restricted via server access. Enable **"Grant access through
+  the server"**, and the game appears in the library but only launches after
+  access is granted through the Auth API.
 
-- **Основная** — доступна всем игрокам лаунчера.
-- **Дополнительная** — её можно закрыть серверным доступом. Включите
-  **«Выдавать доступ через сервер»**, и игра появится в библиотеке, но
-  запустится только после выдачи доступа через Auth API.
+The list of games and their roles are stored in the encrypted profile. Players do
+not see paths, arguments, or internal parameters — only the name, status, and
+launch button.
 
-Состав игр и роли хранятся в зашифрованном профиле. Игрок не видит пути,
-аргументы и служебные параметры — только название, статус и кнопку запуска.
-
-Итог сборки:
+Build output:
 
 ```
-Название_1.0.3_x64-setup.exe     ← установщик для игроков
-Название/
-├─ Название.exe                 ← самостоятельный клиент (стадинг)
-├─ launcher-profile.json        ← зашифрованные настройки клиента
+Name_1.0.3_x64-setup.exe     ← installer for players
+Name/
+├─ Name.exe                  ← standalone client (staging)
+├─ launcher-profile.json     ← encrypted client settings
 └─ README.txt
 ```
 
-Имя установщика, exe и ярлыков берётся из названия лаунчера. Аккаунты
-хранятся на сервере, поэтому папки `data` с базой рядом с лаунчером нет.
+The installer, exe, and shortcut names come from the launcher name. Accounts are
+stored on the server, so there is no `data` folder with a database next to the
+launcher.
 
-Передайте игрокам **установщик** `..._x64-setup.exe`. Он устанавливает клиент
-в `%LOCALAPPDATA%\Programs`, создаёт ярлыки и запись в «Удалении программ» —
-так же, как установщик Nutser Studio. Название игры и настройки берутся из
-зашифрованного `launcher-profile.json`; игроку не нужно знать про сервер.
-Таблицы аккаунтов создаются на сервере при первом подключении.
+Give players the **installer** `..._x64-setup.exe`. It installs the client into
+`%LOCALAPPDATA%\Programs`, creates shortcuts, and adds an entry in "Add or remove
+programs" — the same way the Nutser Studio installer does. The game name and
+settings come from the encrypted `launcher-profile.json`; players do not need to
+know about the server. Account tables are created on the server on first
+connection.
 
-> **Важно:** установщик лаунчера нужно создавать из **релизной** сборки
-> (`npm run tauri build` или `cargo build --release`). В dev-режиме копируется
-> dev-клиент, который обращается к Vite dev-серверу и без него не запустится.
+> **Important:** the launcher installer must be built from a **release** build
+> (`npm run tauri build` or `cargo build --release`). In dev mode, the dev client
+> is copied, which connects to the Vite dev server and will not start without it.
 
 ---
 
-## База данных
+## Database
 
-### Поддерживаемые варианты
+### Supported options
 
-| Вариант | Строка / путь | Когда подходит |
+| Option | Connection string / path | When to use |
 | --- | --- | --- |
-| SQLite (портативная) | пусто | Всё в одной папке, без сервера |
-| SQLite (существующий файл) | `C:\Games\accounts.db` | Уже есть база SQLite |
-| PostgreSQL | `postgres://user:pass@host:5432/db` | Общая база аккаунтов на сервере |
-| MySQL / MariaDB | `mysql://user:pass@host:3306/db` | Общая база аккаунтов на сервере |
+| SQLite (portable) | empty | Everything in one folder, no server |
+| SQLite (existing file) | `C:\Games\accounts.db` | You already have a SQLite database |
+| PostgreSQL | `postgres://user:pass@host:5432/db` | Shared account database on a server |
+| MySQL / MariaDB | `mysql://user:pass@host:3306/db` | Shared account database on a server |
 
-Строки подключения сохраняются в зашифрованном `launcher-profile.json` и не
-показываются игроку. Шифрование защищает от случайного чтения файла, но ключ
-находится внутри лаунчера — для реальной защиты используйте отдельного
-пользователя БД с минимальными правами и серверный API.
+Connection strings are stored in the encrypted `launcher-profile.json` and are not
+shown to players. Encryption protects against casual file inspection, but the key
+is inside the launcher — for real protection, use a dedicated database user with
+minimal privileges and the server API.
 
-Другие СУБД (SQL Server, Oracle, MongoDB и т. п.) в этой версии не
-поддерживаются. Чтобы добавить свою, реализуйте трейт `Backend` в
-`src-tauri/src/db.rs` (подключение, `execute`, `query`, DDL-диалект) и добавьте
-вариант в `DatabaseKind`. Для MongoDB потребуется отдельная модель запросов:
-текущий код рассчитан на SQL.
+Other DBMSs (SQL Server, Oracle, MongoDB, etc.) are not supported in this version.
+To add one, implement the `Backend` trait in `src-tauri/src/db.rs` (connection,
+`execute`, `query`, DDL dialect) and add a variant to `DatabaseKind`. MongoDB
+would require a separate query model: the current code is SQL-oriented.
 
-### Таблицы
+### Tables
 
-Лаунчер создаёт и использует:
+The launcher creates and uses:
 
-- `users` — аккаунты, Argon2id-хэш пароля, TOTP-секрет, статус e-mail;
-- `sessions` — SHA-256 от токена сессии, срок действия;
-- `activity` — журнал входов и запусков;
-- `game_profiles` — закреплённая игра (для player-режима);
-- `game_stats` — прогресс игры в JSON (MMR, рейтинг, монеты, скины, друзья),
-  ключ `user_id`; таблица создаётся автоматически для всех трёх СУБД;
-- `email_verifications` — одноразовые коды подтверждения e-mail (хэш кода,
-  срок действия, число попыток);
-- `app_meta` — версия схемы.
+- `users` — accounts, Argon2id password hash, TOTP secret, e-mail status;
+- `sessions` — SHA-256 of the session token, expiration time;
+- `activity` — sign-in and launch log;
+- `game_profiles` — pinned game (for player mode);
+- `game_stats` — game progress as JSON (MMR, rating, coins, skins, friends), keyed
+  by `user_id`; the table is created automatically for all three DBMSs;
+- `email_verifications` — one-time e-mail confirmation codes (code hash,
+  expiration time, attempt count);
+- `app_meta` — schema version.
 
-Время хранится как unix-секунды (`INTEGER`/`BIGINT`). Это одинаково для всех
-трёх баз, поэтому запросы из игры не зависят от типа СУБД.
+Time is stored as Unix seconds (`INTEGER`/`BIGINT`). This is the same for all three
+databases, so game queries do not depend on the DBMS type.
 
-### Где лежит база
+### Where the database lives
 
-- Игровой лаунчер: аккаунты хранятся на сервере, на компьютере игрока база
-  не создаётся.
-- Сервер аккаунтов: PostgreSQL/MySQL или SQLite на машине сервера
-  (см. `server.env.example`).
-- Конструктор SQLite: `%APPDATA%\app.nutser.studio\studio\nutser.db`.
-- PostgreSQL/MySQL: на вашем сервере, в указанной базе.
+- Game launcher: accounts are stored on the server; no database is created on the
+  player's computer.
+- Account server: PostgreSQL/MySQL or SQLite on the server machine
+  (see `server.env.example`).
+- SQLite builder: `%APPDATA%\app.nutser.studio\studio\nutser.db`.
+- PostgreSQL/MySQL: on your server, in the specified database.
 
-Резервная копия:
+Backup:
 
-- SQLite — скопируйте папку `data` (или файл `nutser.db`);
-- PostgreSQL/MySQL — используйте `pg_dump` / `mysqldump` или штатное
-  резервное копирование.
+- SQLite — copy the `data` folder (or the `nutser.db` file);
+- PostgreSQL/MySQL — use `pg_dump` / `mysqldump` or built-in backup tools.
 
-Чтобы сбросить локальные аккаунты, закройте лаунчер и удалите `data\nutser.db` —
-при следующем запуске база создастся заново.
+To reset local accounts, close the launcher and delete `data\nutser.db` — the
+database will be recreated on the next launch.
 
 ---
 
-## Онлайн-сервер аккаунтов
+## Online account server
 
-Если аккаунты должны быть общими для всех игроков, соберите лаунчер в режиме
-**«Онлайн-сервер»**. В этом режиме лаунчер не хранит строку подключения к БД:
-он знает только адрес Auth API. База и её пароль остаются на сервере.
+If accounts should be shared by all players, build the launcher in **"Online
+server"** mode. In this mode, the launcher does not store a database connection
+string: it only knows the Auth API address. The database and its password stay on
+the server.
 
-### 1. Поднимите сервер
+### 1. Start the server
 
-В комплекте есть бинарник `nutser-server` (тот же Rust-проект):
+The release includes the `nutser-server` binary (the same Rust project):
 
 ```powershell
 cd src-tauri
 cargo build --release --bin nutser-server
 ```
 
-Запуск:
+Run:
 
 ```powershell
 $env:NUTSER_SERVER_BIND = "127.0.0.1:8787"
@@ -291,13 +309,13 @@ $env:NUTSER_DB_URL = "postgres://nutser_app:strong-password@127.0.0.1:5432/nutse
 .\target\release\nutser-server.exe
 ```
 
-Или используйте `server.env.example`. Переменные окружения — стандартный
-способ передать секреты в Docker, systemd или runit.
+Or use `server.env.example`. Environment variables are the standard way to pass
+secrets to Docker, systemd, or runit.
 
-### 2. Поставьте HTTPS
+### 2. Set up HTTPS
 
-Сервер слушает HTTP на localhost. Наружу его публикует Caddy/Nginx с TLS.
-Пример Caddyfile:
+The server listens on HTTP on localhost. Expose it to the internet through
+Caddy/Nginx with TLS. Example Caddyfile:
 
 ```
 auth.example.com {
@@ -305,43 +323,42 @@ auth.example.com {
 }
 ```
 
-Порт БД (`5432`/`3306`) не должен быть открыт в интернет. Разрешите доступ
-только с IP сервера API.
+The database port (`5432`/`3306`) must not be open to the internet. Allow access
+only from the API server's IP address.
 
-### 3. Соберите лаунчер
+### 3. Build the launcher
 
-В Nutser Studio выберите **«Онлайн-сервер»**, укажите
-`https://auth.example.com` и нажмите «Проверить API», затем «Создать лаунчер».
-В `launcher-profile.json` попадёт только адрес API. Локальная SQLite в этом
-режиме не создаётся.
+In Nutser Studio, choose **"Online server"**, enter
+`https://auth.example.com`, click "Test API", then click "Create launcher".
+Only the API address is written to `launcher-profile.json`. Local SQLite is not
+created in this mode.
 
 ### API
 
-| Метод | Путь | Назначение |
+| Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/v1/health` | проверка доступности |
-| `POST` | `/v1/register` | регистрация |
-| `POST` | `/v1/login` | вход, при 2FA вернёт challenge |
-| `POST` | `/v1/verify-totp` | завершение входа с 2FA |
-| `GET` | `/v1/session` | проверка токена и данные игрока |
-| `GET` | `/v1/dashboard` | профиль и журнал |
-| `PATCH` | `/v1/profile` | изменение имени/e-mail |
-| `GET` | `/v1/game/profile` | прогресс игры (`game_stats`), 404 если ещё нет |
-| `PUT` | `/v1/game/profile` | сохранить прогресс игры (JSON-объект) |
-| `POST` | `/v1/password` | смена пароля |
-| `POST` | `/v1/totp/setup` | начало настройки 2FA |
-| `POST` | `/v1/totp/confirm` | подтверждение 2FA |
-| `POST` | `/v1/totp/disable` | отключение 2FA |
-| `POST` | `/v1/email/start` | отправка кода на e-mail |
-| `POST` | `/v1/email/confirm` | подтверждение e-mail |
-| `POST` | `/v1/logout` | закрытие сессии |
-| `POST` | `/v1/activity` | запись события |
-| `GET` | `/v1/access` | игры, доступные игроку |
-| `POST` | `/v1/access/grant` | выдать/отозвать доступ (admin) |
+| `GET` | `/v1/health` | availability check |
+| `POST` | `/v1/register` | registration |
+| `POST` | `/v1/login` | sign-in; returns a challenge when 2FA is enabled |
+| `POST` | `/v1/verify-totp` | complete 2FA sign-in |
+| `GET` | `/v1/session` | token validation and player data |
+| `GET` | `/v1/dashboard` | profile and activity log |
+| `PATCH` | `/v1/profile` | change display name/e-mail |
+| `GET` | `/v1/game/profile` | game progress (`game_stats`), 404 if not set yet |
+| `PUT` | `/v1/game/profile` | save game progress (JSON object) |
+| `POST` | `/v1/password` | change password |
+| `POST` | `/v1/totp/setup` | start 2FA setup |
+| `POST` | `/v1/totp/confirm` | confirm 2FA |
+| `POST` | `/v1/totp/disable` | disable 2FA |
+| `POST` | `/v1/email/start` | send an e-mail code |
+| `POST` | `/v1/email/confirm` | confirm e-mail |
+| `POST` | `/v1/logout` | close the session |
+| `POST` | `/v1/activity` | record an event |
+| `GET` | `/v1/access` | games available to the player |
+| `POST` | `/v1/access/grant` | grant/revoke access (admin) |
 
-Защищённые методы принимают `Authorization: Bearer <токен>`.
-Выдача доступа требует заголовок `X-Nutser-Admin` со значением
-`NUTSER_ADMIN_TOKEN`:
+Protected methods accept `Authorization: Bearer <token>`. Granting access requires
+the `X-Nutser-Admin` header with the `NUTSER_ADMIN_TOKEN` value:
 
 ```bash
 curl -X POST https://auth.example.com/v1/access/grant \
@@ -350,53 +367,53 @@ curl -X POST https://auth.example.com/v1/access/grant \
   -d '{"username":"nutser","gameId":"triad","allow":true}'
 ```
 
-`allow: false` отзывает доступ. В Studio дополнительная игра помечается
-«Выдавать доступ через сервер», и лаунчер не запустит её без записи в
+`allow: false` revokes access. In Studio, an extra game is marked "Grant access
+through the server", and the launcher will not start it without a record in
 `game_access`.
 
-### Что важно для продакшена
+### Production notes
 
-- HTTPS обязателен, кроме локальной разработки.
-- Ограничьте частоту запросов на `/v1/login` и `/v1/register` на уровне
-  Caddy/Nginx или отдельного rate-limit.
-- Отдельный пользователь БД только для Auth API, без прав суперпользователя.
-- Регулярные резервные копии PostgreSQL/MySQL и ротация паролей.
-- Секреты — в systemd credentials, Docker secrets или Vault, не в git.
-- Серверный API и БД лучше держать на одном хосте или в приватной сети.
+- HTTPS is required except for local development.
+- Rate-limit `/v1/login` and `/v1/register` in Caddy/Nginx or with a separate
+  rate limiter.
+- Use a dedicated database user for the Auth API only, without superuser rights.
+- Keep regular backups of PostgreSQL/MySQL and rotate passwords.
+- Store secrets in systemd credentials, Docker secrets, or Vault — never in git.
+- Keep the server API and the database on the same host or in a private network.
 
 ---
 
-Игра не получает доступ к базе данных. При запуске Nutser поднимает локальный
-HTTP-API на `127.0.0.1` и передаёт игровой сессии:
+The game does not get database access. On launch, Nutser starts a local HTTP API
+on `127.0.0.1` and passes the following to the game session:
 
-| Переменная | Значение |
+| Variable | Value |
 | --- | --- |
-| `NUTSER_API_URL` | адрес локального API, например `http://127.0.0.1:50123` |
-| `NUTSER_API_KEY` | одноразовый ключ доступа к API на время запуска |
-| `NUTSER_SESSION` | сырой токен текущей сессии |
-| `NUTSER_USER` | никнейм игрока |
-| `NUTSER_USER_ID` | id игрока |
-| `NUTSER_GAME_SERVER` | адрес сервера игры из карточки игры |
-| `NUTSER_GAME_SERVER_NAME` | короткое имя сервера, например `RU1` |
-| `NUTSER_AUTH_URL` | публичный HTTPS-адрес Nutser Auth API (в онлайн-режиме) |
+| `NUTSER_API_URL` | local API address, for example `http://127.0.0.1:50123` |
+| `NUTSER_API_KEY` | one-time API access key valid for the launch |
+| `NUTSER_SESSION` | raw token of the current session |
+| `NUTSER_USER` | player username |
+| `NUTSER_USER_ID` | player id |
+| `NUTSER_GAME_SERVER` | game server address from the game card |
+| `NUTSER_GAME_SERVER_NAME` | short server name, for example `RU1` |
+| `NUTSER_AUTH_URL` | public HTTPS address of the Nutser Auth API (online mode) |
 
-В Nutser Studio у каждой игры два поля:
+In Nutser Studio, each game has two fields:
 
-- **Название сервера** — его видит игрок, например `RU1`.
-- **Адрес сервера** — скрыт от игрока и передаётся игре как
+- **Server name** — visible to players, for example `RU1`.
+- **Server address** — hidden from players and passed to the game as
   `NUTSER_GAME_SERVER`.
 
-Для Triad Ops адрес дополнительно передаётся как `TRIAD_MASTER_ADDR`, а имя —
-как `NUTSER_GAME_SERVER_NAME`.
+For Triad Ops, the address is also passed as `TRIAD_MASTER_ADDR`, and the name as
+`NUTSER_GAME_SERVER_NAME`.
 
-Если у игры есть собственный сервер, он может проверять сессию игрока
-централизованно: клиент отправляет `NUTSER_SESSION` на игровой сервер, а тот
-запрашивает `GET {NUTSER_AUTH_URL}/v1/session` с заголовком
-`Authorization: Bearer <токен>`. Так пропатченный клиент не попадёт на сервер,
-даже если обошёл локальную проверку.
+If a game has its own server, it can verify the player's session centrally: the
+client sends `NUTSER_SESSION` to the game server, and the server requests
+`GET {NUTSER_AUTH_URL}/v1/session` with the `Authorization: Bearer <token>` header.
+That way, a patched client cannot join the server even if it bypassed the local
+check.
 
-Игра **не должна** доверять нику и id из окружения. Она обязана запросить
-сессию у лаунчера:
+The game **must not** trust the username or id from the environment. It must
+request the session from the launcher:
 
 ```http
 GET /v1/session
@@ -404,7 +421,7 @@ X-Nutser-Key: <NUTSER_API_KEY>
 Authorization: Bearer <NUTSER_SESSION>
 ```
 
-Ответ:
+Response:
 
 ```json
 {
@@ -417,15 +434,16 @@ Authorization: Bearer <NUTSER_SESSION>
 }
 ```
 
-API отвечает только на loopback-адресе, живёт пока запущена игра и требует
-одноразовый ключ. Строка подключения к базе, пароль БД и SMTP-пароль игре не
-передаются. На `GET /health` доступен простой health-check без ключа.
+The API listens only on the loopback address, lives while the game is running, and
+requires the one-time key. The database connection string, database password, and
+SMTP password are never passed to the game. A simple health check is available at
+`GET /health` without a key.
 
-Игровые данные (персонаж, инвентарь, прогресс) храните в своей базе или
-сервисе и связывайте с `id` аккаунта. Игре не нужен прямой доступ к базе
-аккаунтов Nutser.
+Store game data (character, inventory, progress) in your own database or service
+and link it to the account `id`. The game does not need direct access to the Nutser
+account database.
 
-### Пример на C# / Unity
+### C# / Unity example
 
 ```csharp
 using System.Net.Http;
@@ -441,22 +459,22 @@ client.DefaultRequestHeaders.Add("X-Nutser-Key", key);
 client.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
 using var response = await client.GetAsync("/v1/session");
-if (!response.IsSuccessStatusCode) return; // сессия недействительна
+if (!response.IsSuccessStatusCode) return; // session is invalid
 
 using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 var user = doc.RootElement;
 long userId = user.GetProperty("id").GetInt64();
 string username = user.GetProperty("username").GetString() ?? "";
-// Загружаем персонажа/инвентарь по userId.
+// Load the character/inventory by userId.
 ```
 
-### Пример на Node.js
+### Node.js example
 
 ```js
 const api = process.env.NUTSER_API_URL;
 const key = process.env.NUTSER_API_KEY;
 const token = process.env.NUTSER_SESSION;
-if (!api || !key || !token) throw new Error("Запустите игру через Nutser");
+if (!api || !key || !token) throw new Error("Start the game through Nutser");
 
 const response = await fetch(`${api}/v1/session`, {
   headers: {
@@ -465,16 +483,16 @@ const response = await fetch(`${api}/v1/session`, {
   },
 });
 
-if (!response.ok) throw new Error("Сессия недействительна");
+if (!response.ok) throw new Error("Session is invalid");
 const user = await response.json();
 // { id, username, displayName, emailVerified, expiresAt, game }
 ```
 
-### Запрет прямого запуска игры
+### Blocking direct game launch
 
-Чтобы обычный игрок не мог открыть игру напрямую, она должна проверять
-сессию при старте и завершаться, если локальный API лаунчера недоступен.
-Пример для Rust/Bevy (`triad_ops` уже содержит такую проверку):
+To prevent regular players from opening the game directly, the game should verify
+the session at startup and exit if the launcher's local API is unavailable.
+Example for Rust/Bevy (`triad_ops` already includes this check):
 
 ```rust
 fn main() {
@@ -486,25 +504,25 @@ fn main() {
 }
 
 fn require_launcher_session() -> Result<(), String> {
-    let api = std::env::var("NUTSER_API_URL").map_err(|_| "Только через Nutser")?;
-    let key = std::env::var("NUTSER_API_KEY").map_err(|_| "Только через Nutser")?;
-    let token = std::env::var("NUTSER_SESSION").map_err(|_| "Только через Nutser")?;
-    // GET {api}/v1/session с заголовками X-Nutser-Key и Authorization.
-    // При не-200 или неверном JSON — завершить процесс.
+    let api = std::env::var("NUTSER_API_URL").map_err(|_| "Nutser launcher only")?;
+    let key = std::env::var("NUTSER_API_KEY").map_err(|_| "Nutser launcher only")?;
+    let token = std::env::var("NUTSER_SESSION").map_err(|_| "Nutser launcher only")?;
+    // GET {api}/v1/session with the X-Nutser-Key and Authorization headers.
+    // On non-200 or invalid JSON — exit the process.
     Ok(())
 }
 ```
 
-`triad_ops` при прямом запуске показывает окно «Эта игра запускается только
-через лаунчер Nutser» и не доходит до меню. Запуск из Nutser передаёт
-одноразовый ключ и токен, поэтому проверка проходит.
+When started directly, `triad_ops` shows a window saying "This game can only be
+launched through the Nutser launcher" and never reaches the menu. Launched from
+Nutser, it receives the one-time key and token, so the check passes.
 
-Важно: это защита клиентского уровня. Она блокирует обычный запуск
-`triad_ops.exe`, но не остановит злоумышленника с модифицированным бинарником.
-Для серверной игры дополнительно проверяйте сессию/подпись на игровом сервере.
+Important: this is client-side protection. It blocks a normal launch of
+`triad_ops.exe` but will not stop an attacker with a modified binary. For a server
+game, additionally verify the session/signature on the game server.
 
-Для резервных копий, модерации и отладки используйте отдельного пользователя
-СУБД с минимальными правами. Пример для PostgreSQL:
+For backups, moderation, and debugging, use a dedicated database user with minimal
+privileges. Example for PostgreSQL:
 
 ```sql
 CREATE USER nutser_admin WITH PASSWORD 'strong-password';
@@ -514,7 +532,7 @@ GRANT SELECT, INSERT, UPDATE ON users, sessions, activity, game_profiles,
       email_verifications TO nutser_admin;
 ```
 
-Для MySQL/MariaDB:
+For MySQL/MariaDB:
 
 ```sql
 CREATE USER 'nutser_admin'@'%' IDENTIFIED BY 'strong-password';
@@ -525,26 +543,27 @@ GRANT SELECT, INSERT, UPDATE ON game.game_profiles TO 'nutser_admin'@'%';
 GRANT SELECT, INSERT, UPDATE ON game.email_verifications TO 'nutser_admin'@'%';
 ```
 
-Игре этот доступ не нужен: она общается только с локальным API лаунчера.
+The game does not need this access: it only talks to the launcher's local API.
 
 ---
 
-## Сборка релиза
+## Building the release
 
-Из чистого клона сначала подтяните бинарные ассеты сборки (NSIS и рантаймы
-платформ) — они не хранятся в git, а лежат в `build-assets.zip` релиза:
+From a clean clone, first fetch the binary build assets (NSIS and platform
+runtimes) — they are not stored in git and are provided in the release's
+`build-assets.zip`:
 
 ```powershell
 .\scripts\fetch-assets.ps1
 ```
 
-Или на Linux/WSL: `bash scripts/fetch-assets.sh`.
+Or on Linux/WSL: `bash scripts/fetch-assets.sh`.
 
 ```powershell
 npm run tauri build
 ```
 
-Результат для распространения — установщики:
+The artifacts to distribute are the installers:
 
 - Windows x64:
   `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Nutser Studio_1.0.3_x64-setup.exe`;
@@ -552,108 +571,107 @@ npm run tauri build
   `src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/Nutser Studio_1.0.3_x86-setup.exe`;
 - Windows ARM64:
   `src-tauri/target/aarch64-pc-windows-msvc/release/bundle/nsis/Nutser Studio_1.0.3_arm64-setup.exe`;
-- Linux x64: `.deb` и `.AppImage` в `src-tauri/target/release/bundle/`;
-- Linux ARM64: `Nutser Studio_1.0.3_arm64.deb` и
-  `Nutser Studio_1.0.3_aarch64.AppImage` (собираются на ARM64-раннере,
-  workflow `build.yml`);
-- `src-tauri/target/release/nutser-server.exe` — сервер аккаунтов (собирается
-  отдельно: `cargo build --release --bin nutser-server`).
+- Linux x64: `.deb` and `.AppImage` in `src-tauri/target/release/bundle/`;
+- Linux ARM64: `Nutser Studio_1.0.3_arm64.deb` and
+  `Nutser Studio_1.0.3_aarch64.AppImage` (built on the ARM64 runner, workflow
+  `build.yml`);
+- `src-tauri/target/release/nutser-server.exe` — the account server (built
+  separately: `cargo build --release --bin nutser-server`).
 
-Portable-файл `target/release/nutser.exe` используется установщиком и для
-локальной проверки; в релиз его не выкладывайте.
+The portable file `target/release/nutser.exe` is used by the installer and for
+local testing; do not upload it to the release.
 
-Готовые игровые лаунчеры собираются из **установленной** Studio (setup).
-Windows-Studio может собрать сразу несколько платформ, Linux-Studio — Linux
-x64; каждый лаунчер копирует соответствующий рантайм и работает автономно.
+Finished game launchers are built from the **installed** Studio (setup). Windows
+Studio can build several platforms at once; Linux Studio builds Linux x64; each
+launcher copies the corresponding runtime and works standalone.
 
-### Платформы
+### Platforms
 
-#### Мультиплатформенная сборка лаунчеров
+#### Multi-platform launcher builds
 
-В Windows-Studio есть блок **«Платформы лаунчера»**. Он показывает доступные
-цели: Windows x64, Windows x86, Windows ARM64, Linux x64 и Linux ARM64.
-Компоненты встроены в Studio: кнопка **«Скачать»** сохраняет рантайм выбранной
-платформы, а галочки выбирают, для каких платформ собрать лаунчер.
+Windows Studio includes a **"Launcher platforms"** section. It shows the available
+targets: Windows x64, Windows x86, Windows ARM64, Linux x64, and Linux ARM64.
+Components are bundled into Studio: the **"Download"** button saves the selected
+platform runtime, and checkboxes select which platforms to build the launcher for.
 
-После сборки экран **«Установщики готовы»** показывает каждый файл отдельно:
-можно скачать один установщик или нажать **«Скачать все»** и сохранить всю
-пачку в выбранную папку. Профиль, игры и настройки аккаунтов одинаковые для
-всех выбранных платформ.
+After the build, the **"Installers are ready"** screen lists each file
+individually: you can download one installer or click **"Download all"** and save
+the whole batch to the chosen folder. The profile, games, and account settings are
+the same for all selected platforms.
 
-Linux ARM64-рантайм собирается в CI на `ubuntu-24.04-arm` (workflow
-`linux-arm64-runtime`) и входит в `build-assets.zip` релиза.
-Windows-Studio упаковывает его в `..._linux-arm64.run`.
+The Linux ARM64 runtime is built in CI on `ubuntu-24.04-arm` (workflow
+`linux-arm64-runtime`) and is included in the release's `build-assets.zip`.
+Windows Studio packages it as `..._linux-arm64.run`.
 
-**Windows x64, x86 и ARM64** собираются локально:
+**Windows x64, x86, and ARM64** are built locally:
 
 ```powershell
 .\scripts\fetch-assets.ps1
 .\scripts\build-windows.ps1 -Arch x64,x86,arm64
 ```
 
-Скрипт добавляет нужные rustup-таргеты, собирает Studio и копирует
-установщики в локальную папку `build/` (она не коммитится):
+The script adds the required rustup targets, builds Studio, and copies the
+installers into the local `build/` folder (not committed):
 
 - `Nutser Studio_1.0.3_x64-setup.exe`
 - `Nutser Studio_1.0.3_x86-setup.exe`
 - `Nutser Studio_1.0.3_arm64-setup.exe`
 
-Для ARM64 нужны компоненты Visual Studio **MSVC ARM64 build tools**.
-Установить: Visual Studio Installer → Build Tools → «C++ ARM64 build tools».
+For ARM64, the Visual Studio **MSVC ARM64 build tools** component is required.
+Install via Visual Studio Installer → Build Tools → "C++ ARM64 build tools".
 
-**Linux x64 и ARM64** собираются на Linux (кросс-сборка Tauri с Windows
-не поддерживается). Используйте GitHub Actions (`.github/workflows/build.yml`),
-Linux-машину или WSL:
+**Linux x64 and ARM64** are built on Linux (Tauri does not support cross-building
+from Windows). Use GitHub Actions (`.github/workflows/build.yml`), a Linux machine,
+or WSL:
 
 ```bash
-# внутри Ubuntu/WSL
+# inside Ubuntu/WSL
 ./scripts/wsl-build-linux.sh
 ```
 
-Или вручную:
+Or manually:
 
 ```bash
 sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
   librsvg2-dev patchelf libssl-dev libgtk-3-dev unzip
-./scripts/build-linux.sh x86_64-unknown-linux-gnu   # или aarch64-unknown-linux-gnu
+./scripts/build-linux.sh x86_64-unknown-linux-gnu   # or aarch64-unknown-linux-gnu
 ```
 
-Результат — `Nutser Studio_1.0.3_amd64.deb` и `Nutser Studio_1.0.3_amd64.AppImage`
-для x64; для ARM64 — `Nutser Studio_1.0.3_arm64.deb` и
+The result is `Nutser Studio_1.0.3_amd64.deb` and `Nutser Studio_1.0.3_amd64.AppImage`
+for x64; for ARM64 — `Nutser Studio_1.0.3_arm64.deb` and
 `Nutser Studio_1.0.3_aarch64.AppImage` (workflow `linux-arm64-runtime`).
 
-Собранный лаунчер на Windows отдаётся как `..._x64-setup.exe` / `..._x86-setup.exe`
-/ `..._arm64-setup.exe`. На Linux Studio собирает self-extracting
-`..._linux-x64.run` / `..._linux-arm64.run`, который ставит лаунчер в
-`~/.local/share` и создаёт ярлык в меню приложений. Если в Windows-Studio
-выбраны несколько платформ, все установщики собираются за один запуск.
-Аккаунты в обоих случаях хранятся на сервере, а не на компьютере игрока.
+A built launcher on Windows is delivered as `..._x64-setup.exe` / `..._x86-setup.exe`
+/ `..._arm64-setup.exe`. On Linux, Studio builds a self-extracting
+`..._linux-x64.run` / `..._linux-arm64.run`, which installs the launcher into
+`~/.local/share` and creates an application menu shortcut. If several platforms are
+selected in Windows Studio, all installers are built in a single run. Accounts are
+stored on the server in both cases, never on the player's computer.
 
 ---
 
-## Тесты
+## Tests
 
 ```powershell
 cd src-tauri
 cargo test --lib
 ```
 
-Тесты проверяют хэширование и проверку пароля, генерацию и проверку TOTP-кода,
-коды подтверждения e-mail, создание/отзыв сессий в SQLite, валидаторы,
-конфигурацию и маскирование строк подключения, проверку SMTP-настроек,
-шифрование профиля, локальный API сессии, маршруты сервера аккаунтов,
-преобразование плейсхолдеров PostgreSQL, а также сборку портативного лаунчера
-с одной и несколькими играми (копирование exe, профиль, README, папка `data`)
-и чтение профиля с BOM.
+The tests cover password hashing and verification, TOTP code generation and
+verification, e-mail confirmation codes, session creation/revocation in SQLite,
+validators, connection string configuration and masking, SMTP settings validation,
+profile encryption, the local session API, account server routes, PostgreSQL
+placeholder conversion, and building a portable launcher with one or multiple games
+(exe copy, profile, README, `data` folder) as well as reading a profile with a BOM.
 
 ---
 
-## Режим игрока в разработке
+## Player mode in development
 
-Игровой режим включается автоматически, если рядом с exe лежит
-`launcher-profile.json`. Для отладки без сборки лаунчера:
+Player mode is enabled automatically when `launcher-profile.json` is placed next
+to the exe. For debugging without building a launcher:
 
-1. Создайте файл `launcher-profile.json` рядом с exe:
+1. Create a `launcher-profile.json` file next to the exe:
 
 ```json
 {
@@ -686,146 +704,150 @@ cargo test --lib
 }
 ```
 
-Для онлайн-режима вместо `local` укажите:
+For online mode, use the following instead of `local`:
 
 ```json
 "auth": { "mode": "server", "serverUrl": "https://auth.example.com" }
 ```
 
-В этом случае `database` можно оставить пустой — лаунчер не будет открывать
-локальную базу.
+In this case, `database` can be left empty — the launcher will not open a local
+database.
 
-2. Или укажите путь к профилю переменной окружения:
+2. Or specify the profile path with an environment variable:
 
 ```powershell
 $env:NUTSER_PROFILE = "C:\path\launcher-profile.json"
 npm run tauri dev
 ```
 
-Полезные переменные:
+Useful variables:
 
-| Переменная | Назначение |
+| Variable | Purpose |
 | --- | --- |
-| `NUTSER_PROFILE` | путь к профилю лаунчера (включает player-режим) |
-| `NUTSER_DB_PATH` | переопределить путь к SQLite для player-режима |
+| `NUTSER_PROFILE` | path to the launcher profile (enables player mode) |
+| `NUTSER_DB_PATH` | override the SQLite path for player mode |
 
 ---
 
-## Безопасность
+## Security
 
-- **Пароль:** Argon2id с индивидуальной солью.
-- **2FA (по желанию):** TOTP, 6 цифр, шаг 30 секунд, совместимо с Google
-  Authenticator, Authy, 1Password и другими TOTP-приложениями. Игрок включает
-  и отключает её в профиле; без 2FA вход идёт по паролю.
-- **E-mail:** одноразовый код из 6 цифр, в базе хранится только хэш;
-  срок 10 минут, 5 попыток, пауза между отправками 60 секунд.
-- **Сессии:** случайный токен, в базе хранится только SHA-256 от него;
-  срок — 12 часов или 30 дней при «запомнить устройство».
-- **TOTP-попытки:** 5 неверных кодов завершают попытку входа.
-- **Смена пароля:** закрывает все остальные сессии пользователя.
+- **Password:** Argon2id with a unique salt.
+- **2FA (optional):** TOTP, 6 digits, 30-second step, compatible with Google
+  Authenticator, Authy, 1Password, and other TOTP apps. Players enable and disable
+  it in their profile; without 2FA, sign-in works by password.
+- **E-mail:** one-time 6-digit code; only its hash is stored in the database;
+  10-minute lifetime, 5 attempts, 60-second cooldown between sends.
+- **Sessions:** random token; only its SHA-256 is stored in the database; lifetime
+  is 12 hours or 30 days with "remember this device".
+- **TOTP attempts:** 5 incorrect codes end the sign-in attempt.
+- **Password change:** closes all other user sessions.
 
-Ограничения, о которых стоит знать:
+Limitations to be aware of:
 
-- В онлайн-режиме лаунчер не хранит доступ к БД: только адрес Auth API.
-  Пароль БД и SMTP-секреты живут в окружении сервера.
-- В локальном режиме строка подключения к PostgreSQL/MySQL и SMTP-пароль
-  хранятся в зашифрованном `launcher-profile.json`. Ключ шифрования находится
-  в самом лаунчере, поэтому файл защищён от случайного просмотра, но не от
-  целенаправленного реверса. Используйте отдельного пользователя БД с
-  минимальными правами.
-- В локальном режиме при подключении к внешней PostgreSQL/MySQL используйте
-  TLS/SSL на стороне сервера: клиент этой версии подключается без TLS
-  (`NoTls` для PostgreSQL). В онлайн-режиме лаунчер общается с API по HTTPS.
-- TOTP-секреты в базе не зашифрованы. Защищайте сервер и резервные копии.
-- Игре не передаются строка подключения и пароль БД: только токен сессии,
-  одноразовый ключ и адрес локального API. Не вшивайте доступ к базе в клиент
-  игры.
-- В локальном SQLite-режиме файл `data/nutser.db` физически остаётся на диске.
-  Интерфейс игрока его не показывает, но технически файл можно найти. Для
-  строгой изоляции данных используйте PostgreSQL/MySQL на сервере.
-- Абсолютная защита клиентского приложения невозможна: любой код и ключ,
-  которые есть на компьютере игрока, можно извлечь. Для максимальной
-  безопасности используйте серверный API, а базу держите вне клиента.
+- In online mode, the launcher does not store database access: only the Auth API
+  address. The database password and SMTP secrets live in the server environment.
+- In local mode, the PostgreSQL/MySQL connection string and SMTP password are stored
+  in the encrypted `launcher-profile.json`. The encryption key is inside the
+  launcher itself, so the file is protected from casual inspection but not from
+  targeted reverse engineering. Use a dedicated database user with minimal
+  privileges.
+- In local mode, when connecting to an external PostgreSQL/MySQL, use TLS/SSL on
+  the server side: the client in this version connects without TLS (`NoTls` for
+  PostgreSQL). In online mode, the launcher talks to the API over HTTPS.
+- TOTP secrets are not encrypted in the database. Protect the server and backups.
+- The connection string and database password are never passed to the game: only
+  the session token, one-time key, and local API address. Do not embed database
+  access in the game client.
+- In local SQLite mode, the `data/nutser.db` file physically remains on disk. The
+  player UI does not show it, but the file can technically be found. For strict
+  data isolation, use PostgreSQL/MySQL on a server.
+- Absolute protection of a client application is impossible: any code and key on
+  the player's computer can be extracted. For maximum security, use the server API
+  and keep the database outside the client.
 
-### Что сделано для защиты готового лаунчера
+### What is done to protect the built launcher
 
-- Интерфейс игрока не содержит разделов базы данных, путей и типов СУБД.
-- `launcher-profile.json` записывается в зашифрованном виде; строка
-  подключения и SMTP-пароль не читаются обычным просмотром файла.
-- Игра получает только `NUTSER_API_URL`, одноразовый `NUTSER_API_KEY` и токен
-  сессии. Локальный API слушает только `127.0.0.1` и живёт во время игры.
-- Отключены контекстное меню, перетаскивание и горячие клавиши DevTools в
-  релизной сборке; задан строгий CSP.
-- `README.txt` рядом с лаунчером больше не раскрывает параметры базы.
+- The player UI contains no database sections, paths, or DBMS types.
+- `launcher-profile.json` is written encrypted; the connection string and SMTP
+  password cannot be read by simply opening the file.
+- The game receives only `NUTSER_API_URL`, the one-time `NUTSER_API_KEY`, and the
+  session token. The local API listens only on `127.0.0.1` and lives while the game
+  is running.
+- The context menu, drag-and-drop, and DevTools hotkeys are disabled in release
+  builds; a strict CSP is configured.
+- The `README.txt` next to the launcher no longer reveals database settings.
 
-Ключ шифрования и логика находятся внутри exe, поэтому целеустремлённый
-злоумышленник теоретически может их извлечь. Единственная надёжная граница —
-сервер: ограниченный пользователь БД, сетевые права и отдельный API.
+The encryption key and logic are inside the exe, so a determined attacker could
+theoretically extract them. The only reliable boundary is the server: a limited
+database user, network rules, and a dedicated API.
 
 ---
 
-## Структура проекта
+## Project structure
 
 ```
 nutser/
-├─ src/                     React-интерфейс
-│  ├─ pages/                экраны: Studio, Auth, Dashboard, Game, Activity, Settings
-│  ├─ components/           titlebar, ambient, OTP, toasts, логотип, инструкция
-│  ├─ lib/api.ts            обёртка над Tauri-командами + preview-мок
-│  └─ styles.css            дизайн-система и адаптивность
+├─ src/                     React UI
+│  ├─ pages/                screens: Studio, Auth, Dashboard, Game, Activity, Settings
+│  ├─ components/           titlebar, ambient, OTP, toasts, logo, integration guide
+│  ├─ locales/              player launcher translations (18 locales)
+│  ├─ lib/i18n.tsx          language provider, t(), persisted selection
+│  ├─ lib/api.ts            wrapper over Tauri commands + preview mock
+│  └─ styles.css            design system and responsive layout
 ├─ src-tauri/
-│  ├─ src/lib.rs            запуск приложения, выбор режима
-│  ├─ src/commands.rs       Tauri-команды (auth, игра, профиль, тест API)
-│  ├─ src/accounts.rs       локальные аккаунты и HTTP-клиент Auth API
-│  ├─ src/server.rs         автономный сервер аккаунтов Nutser Auth
-│  ├─ src/bin/nutser-server.rs  точка входа сервера
-│  ├─ src/auth.rs           Argon2, TOTP, сессии, challenge-store
-│  ├─ src/email.rs          отправка кода подтверждения через SMTP
-│  ├─ src/api_server.rs     локальный HTTP-API сессии для игры
-│  ├─ src/db.rs             SQLite/PostgreSQL/MySQL, миграции, журнал
-│  ├─ src/game.rs           запуск/статус/остановка игры + API сессии
-│  ├─ src/profile.rs        сборка лаунчера, шифрование профиля
-│  └─ tauri.conf.json       окно, сборка, установщик
+│  ├─ src/lib.rs            application startup, mode selection
+│  ├─ src/commands.rs       Tauri commands (auth, game, profile, API test)
+│  ├─ src/accounts.rs       local accounts and Auth API HTTP client
+│  ├─ src/server.rs         standalone Nutser Auth account server
+│  ├─ src/bin/nutser-server.rs  server entry point
+│  ├─ src/auth.rs           Argon2, TOTP, sessions, challenge store
+│  ├─ src/email.rs          sending confirmation codes via SMTP
+│  ├─ src/api_server.rs     local session HTTP API for the game
+│  ├─ src/db.rs             SQLite/PostgreSQL/MySQL, migrations, activity log
+│  ├─ src/game.rs           game launch/status/stop + session API
+│  ├─ src/profile.rs        launcher build, profile encryption
+│  └─ tauri.conf.json       window, build, installer
 └─ README.md
 ```
 
 ---
 
-## Частые проблемы
+## Troubleshooting
 
-**Созданный лаунчер открывает пустое окно / не запускается.**
-Скорее всего, он собран из dev-сборки. Соберите релиз (`npm run tauri build`)
-и создайте лаунчер заново.
+**The created launcher opens an empty window / does not start.**
+Most likely it was built from a dev build. Build a release (`npm run tauri build`)
+and create the launcher again.
 
-**Не удаётся подключиться к PostgreSQL/MySQL.**
-Проверьте строку подключения, доступность сервера, имя базы и права
-пользователя. Конструктор покажет текст ошибки при нажатии
-«Проверить подключение». Для PostgreSQL используется подключение без TLS.
+**Cannot connect to PostgreSQL/MySQL.**
+Check the connection string, server availability, database name, and user
+permissions. The builder shows the error text when you click "Test connection".
+PostgreSQL uses a connection without TLS.
 
-**Игра не запускается.**
-Проверьте путь к `.exe`, рабочую папку и аргументы. Лаунчер запускает игру от
-вашего пользователя Windows.
+**The game does not start.**
+Check the `.exe` path, working folder, and arguments. The launcher starts the game
+as your Windows user.
 
-**Игра не видит аккаунт.**
-Убедитесь, что лаунчер передал `NUTSER_API_URL`, `NUTSER_API_KEY` и
-`NUTSER_SESSION`, а игра запрашивает `GET /v1/session` с заголовками
-`X-Nutser-Key` и `Authorization: Bearer …`. Ник и id из `NUTSER_USER` /
-`NUTSER_USER_ID` нельзя использовать без проверки токена.
+**The game does not see the account.**
+Make sure the launcher passed `NUTSER_API_URL`, `NUTSER_API_KEY`, and
+`NUTSER_SESSION`, and that the game requests `GET /v1/session` with the
+`X-Nutser-Key` and `Authorization: Bearer …` headers. The username and id from
+`NUTSER_USER` / `NUTSER_USER_ID` must not be used without verifying the token.
 
-**Порт занят (`1420`).**
-Закройте предыдущий `npm run dev`/`tauri dev`.
+**Port already in use (`1420`).**
+Close the previous `npm run dev`/`tauri dev`.
 
-**Не собирается Rust из-за линковщика.**
-Установите Visual Studio Build Tools с компонентом «Desktop development with C++».
+**Rust fails to build because of the linker.**
+Install Visual Studio Build Tools with the "Desktop development with C++"
+workload.
 
 ---
 
-## Лицензия
+## License
 
-Проект распространяется по лицензии **PolyForm Noncommercial License 1.0.0**.
-Использование разрешено только в некоммерческих целях: коммерческое
-использование, продажа и платное распространение запрещены.
+This project is distributed under the **PolyForm Noncommercial License 1.0.0**.
+Use is permitted for noncommercial purposes only: commercial use, sale, and paid
+distribution are prohibited.
 
 Copyright © 2027 falls1r.
 
-Полный текст лицензии — в файле [LICENSE](LICENSE).
+The full license text is in the [LICENSE](LICENSE) file.

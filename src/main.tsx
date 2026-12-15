@@ -12,8 +12,8 @@ document.documentElement.dataset.theme =
     }
   })();
 
-// В готовом лаунчере скрываем инструменты разработчика и контекстное меню:
-// это не заменяет серверную защиту, но убирает случайный доступ к внутренностям.
+// In the built launcher, hide developer tools and the context menu:
+// this does not replace server-side protection, but prevents casual inspection.
 if (!import.meta.env.DEV && "__TAURI_INTERNALS__" in window) {
   window.addEventListener("contextmenu", (event) => event.preventDefault());
   window.addEventListener("dragstart", (event) => event.preventDefault());

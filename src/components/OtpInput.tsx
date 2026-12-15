@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useI18n } from "../lib/i18n";
 
 interface OtpInputProps {
   value: string;
@@ -15,6 +16,7 @@ export function OtpInput({
   disabled = false,
   autoFocus = true,
 }: OtpInputProps) {
+  const { t } = useI18n();
   const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export function OtpInput({
           autoComplete="one-time-code"
           maxLength={1}
           disabled={disabled}
-          aria-label={`Цифра ${index + 1}`}
+          aria-label={t("Digit {number}", { number: index + 1 })}
         />
       ))}
     </div>

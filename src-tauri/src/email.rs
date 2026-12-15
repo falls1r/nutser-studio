@@ -4,7 +4,7 @@ use lettre::message::header::ContentType;
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{Message, SmtpTransport, Transport};
 
-/// Отправляет шестизначный код подтверждения через SMTP, настроенный в Studio.
+/// Sends a six-digit confirmation code through the SMTP configured in Studio.
 pub fn send_verification_code(
     config: &EmailConfig,
     to: &str,
@@ -15,7 +15,7 @@ pub fn send_verification_code(
     if !config.is_configured() {
         return Err(ApiError::new(
             "email_not_configured",
-            "Подтверждение e-mail временно недоступно. Обратитесь к администратору игры.",
+            "E-mail confirmation is temporarily unavailable. Contact the game administrator.",
         ));
     }
 
@@ -29,36 +29,36 @@ pub fn send_verification_code(
         .map_err(|error| {
             ApiError::new(
                 "email_config",
-                format!("Некорректный адрес отправителя писем: {error}"),
+                format!("Invalid sender e-mail address: {error}"),
             )
         })?;
     let to = to.parse().map_err(|error| {
         ApiError::new(
             "email_config",
-            format!("Некорректный адрес получателя: {error}"),
+            format!("Invalid recipient address: {error}"),
         )
     })?;
 
     let body = format!(
-        "Здравствуйте!\n\n\
-         Код подтверждения e-mail для лаунчера «{game_name}»:\n\n\
+        "Hello!\n\n\
+         E-mail confirmation code for the “{game_name}” launcher:\n\n\
          {code}\n\n\
-         Код действует {ttl_minutes} мин. и подходит только для одного аккаунта.\n\
-         Если вы не запрашивали подтверждение, просто проигнорируйте письмо.\n\n\
+         The code is valid for {ttl_minutes} minutes and works for one account only.\n\
+         If you did not request confirmation, simply ignore this email.\n\n\
          — {game_name}"
     );
 
     let message = Message::builder()
         .from(from)
         .to(to)
-        .subject(format!("{game_name}: подтверждение e-mail"))
+        .subject(format!("{game_name}: e-mail confirmation"))
         .header(ContentType::TEXT_PLAIN)
         .body(body)
         .map_err(|error| {
             eprintln!("[nutser] email build: {error}");
             ApiError::new(
                 "email_config",
-                "Не удалось подготовить письмо. Обратитесь к администратору игры.",
+                "Could not prepare the email. Contact the game administrator.",
             )
         })?;
 
@@ -67,7 +67,7 @@ pub fn send_verification_code(
             eprintln!("[nutser] smtp tls: {error}");
             ApiError::new(
                 "email_config",
-                "Не удалось отправить письмо. Обратитесь к администратору игры.",
+                "Could not send the email. Contact the game administrator.",
             )
         })?,
         "none" => SmtpTransport::builder_dangerous(config.smtp_host.trim()),
@@ -75,7 +75,7 @@ pub fn send_verification_code(
             eprintln!("[nutser] smtp starttls: {error}");
             ApiError::new(
                 "email_config",
-                "Не удалось отправить письмо. Обратитесь к администратору игры.",
+                "Could not send the email. Contact the game administrator.",
             )
         })?,
     };
@@ -92,7 +92,7 @@ pub fn send_verification_code(
         eprintln!("[nutser] smtp send: {error}");
         ApiError::new(
             "email_send_failed",
-            "Не удалось отправить письмо. Попробуйте позже или обратитесь к администратору игры.",
+            "Could not send the email. Try again later or contact the game administrator.",
         )
     })?;
 

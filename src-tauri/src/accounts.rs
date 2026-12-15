@@ -128,26 +128,26 @@ impl AccountService {
                 if challenge.user_id != user.id || challenge.kind != ChallengeKind::Setup {
                     return Err(ApiError::new(
                         "challenge_invalid",
-                        "Сессия настройки 2FA не совпадает с аккаунтом. Начните заново.",
+                        "The 2FA setup session does not match the account. Start again.",
                     ));
                 }
 
                 let code = normalize_code(&payload.code);
                 if code.len() != 6 {
-                    return Err(ApiError::validation("Введите 6-значный код из приложения."));
+                    return Err(ApiError::validation("Enter the 6-digit code from the app."));
                 }
                 if !check_code(&challenge.secret, &challenge.account, &code)? {
                     let attempts = challenges.fail(&payload.challenge)?;
                     if attempts >= 5 {
                         return Err(ApiError::new(
                             "too_many_attempts",
-                            "Слишком много неверных попыток. Начните настройку заново.",
+                            "Too many incorrect attempts. Start setup again.",
                         ));
                     }
                     return Err(ApiError::new(
                         "invalid_code",
                         format!(
-                            "Неверный код. Осталось попыток: {}.",
+                            "Invalid code. Attempts remaining: {}.",
                             5u8.saturating_sub(attempts)
                         ),
                     ));
@@ -158,8 +158,8 @@ impl AccountService {
                 db.activity(
                     user.id,
                     "security",
-                    "Двухфакторная защита активна",
-                    "Google Authenticator подключён",
+                    "Two-factor authentication active",
+                    "Google Authenticator connected",
                 )?;
                 Ok(db.find_user_by_id(user.id)?.dto())
             }
@@ -178,18 +178,18 @@ impl AccountService {
                 if !user.totp_enabled {
                     return Err(ApiError::new(
                         "totp_not_enabled",
-                        "Двухфакторная защита уже отключена.",
+                        "Two-factor authentication is already disabled.",
                     ));
                 }
                 if !auth::verify_password(&payload.password, &user.password_hash) {
-                    return Err(ApiError::new("invalid_password", "Пароль указан неверно."));
+                    return Err(ApiError::new("invalid_password", "Incorrect password."));
                 }
                 db.disable_totp(user.id)?;
                 db.activity(
                     user.id,
                     "security",
-                    "Двухфакторная защита отключена",
-                    "Вход теперь защищён только паролем",
+                    "Two-factor authentication disabled",
+                    "Sign-in is now protected by password only",
                 )?;
                 Ok(db.find_user_by_id(user.id)?.dto())
             }
@@ -278,16 +278,16 @@ impl AccountService {
         // still refuses garbage and keeps the row bounded.
         let (user, _) = self.lookup_session(token)?;
         let mut value: serde_json::Value = serde_json::from_str(payload)
-            .map_err(|_| ApiError::validation("Некорректный JSON профиля игры."))?;
+            .map_err(|_| ApiError::validation("Invalid game profile JSON."))?;
         if !value.is_object() {
-            return Err(ApiError::validation("Профиль игры должен быть JSON-объектом."));
+            return Err(ApiError::validation("The game profile must be a JSON object."));
         }
         // A stale local cache from a previous account must never be written
         // into the new account. The row owner always comes from the session.
         if let Some(claimed) = value.get("user_id").and_then(|id| id.as_i64()) {
             if claimed != 0 && claimed != user.id {
                 return Err(ApiError::conflict(
-                    "Профиль принадлежит другому аккаунту.",
+                    "The profile belongs to another account.",
                 ));
             }
         }
@@ -343,10 +343,10 @@ fn local_register(db: &Database, payload: RegisterPayload) -> ApiResult<SessionD
     auth::validate_password(&payload.password)?;
 
     if db.username_taken(&username)? {
-        return Err(ApiError::conflict("Этот никнейм уже занят."));
+        return Err(ApiError::conflict("This username is already taken."));
     }
     if db.email_taken(&email, None)? {
-        return Err(ApiError::conflict("Аккаунт с таким e-mail уже существует."));
+        return Err(ApiError::conflict("An account with this e-mail already exists."));
     }
 
     let password_hash = auth::hash_password(&payload.password)?;
@@ -356,16 +356,16 @@ fn local_register(db: &Database, payload: RegisterPayload) -> ApiResult<SessionD
     db.activity(
         user_id,
         "account",
-        "Аккаунт создан",
-        "Добро пожаловать в лаунчер",
+        "Account created",
+        "Welcome to the launcher",
     )?;
 
     let (token, expires_at) = db.create_session(user_id, payload.remember)?;
     db.activity(
         user_id,
         "login",
-        "Вход в лаунчер",
-        "Аккаунт создан, 2FA можно включить в профиле",
+        "Launcher sign-in",
+        "Account created; 2FA can be enabled in the profile",
     )?;
     let user = db.find_user_by_id(user_id)?;
 
@@ -383,7 +383,7 @@ fn local_login(
 ) -> ApiResult<LoginResponse> {
     let identifier = payload.identifier.trim();
     if identifier.is_empty() || payload.password.is_empty() {
-        return Err(ApiError::validation("Введите логин и пароль."));
+        return Err(ApiError::validation("Enter your username and password."));
     }
 
     let user = match db.find_user(identifier)? {
@@ -391,7 +391,7 @@ fn local_login(
         _ => {
             return Err(ApiError::new(
                 "invalid_credentials",
-                "Неверный логин или пароль.",
+                "Incorrect username or password.",
             ))
         }
     };
@@ -414,7 +414,7 @@ fn local_login(
     }
 
     let (token, expires_at) = db.create_session(user.id, payload.remember)?;
-    db.activity(user.id, "login", "Вход в лаунчер", "Подтверждено паролем")?;
+    db.activity(user.id, "login", "Launcher sign-in", "Confirmed by password")?;
     let user = db.find_user_by_id(user.id)?;
     Ok(LoginResponse::Authenticated {
         session: SessionDto {
@@ -434,12 +434,12 @@ fn local_verify_totp(
     if challenge.kind != ChallengeKind::Login {
         return Err(ApiError::new(
             "challenge_invalid",
-            "Это код настройки 2FA. Подтвердите его в профиле.",
+            "This is a 2FA setup code. Confirm it in the profile.",
         ));
     }
     let code = normalize_code(&payload.code);
     if code.len() != 6 {
-        return Err(ApiError::validation("Введите 6-значный код из приложения."));
+        return Err(ApiError::validation("Enter the 6-digit code from the app."));
     }
 
     if !check_code(&challenge.secret, &challenge.account, &code)? {
@@ -447,13 +447,13 @@ fn local_verify_totp(
         if attempts >= 5 {
             return Err(ApiError::new(
                 "too_many_attempts",
-                "Слишком много неверных попыток. Начните вход заново.",
+                "Too many incorrect attempts. Start signing in again.",
             ));
         }
         return Err(ApiError::new(
             "invalid_code",
             format!(
-                "Неверный код. Осталось попыток: {}.",
+                "Invalid code. Attempts remaining: {}.",
                 5u8.saturating_sub(attempts)
             ),
         ));
@@ -463,16 +463,16 @@ fn local_verify_totp(
     db.activity(
         challenge.user_id,
         "security",
-        "Двухфакторная защита активна",
-        "Вход подтверждён",
+        "Two-factor authentication active",
+        "Sign-in confirmed",
     )?;
     let (token, expires_at) = db.create_session(challenge.user_id, payload.remember)?;
     let user = db.find_user_by_id(challenge.user_id)?;
     db.activity(
         challenge.user_id,
         "login",
-        "Вход в лаунчер",
-        "Подтверждено кодом 2FA",
+        "Launcher sign-in",
+        "Confirmed by 2FA code",
     )?;
 
     Ok(SessionDto {
@@ -492,14 +492,14 @@ fn local_start_email(
     if user.email_verified {
         return Err(ApiError::new(
             "email_already_verified",
-            "Этот e-mail уже подтверждён.",
+            "This e-mail is already confirmed.",
         ));
     }
 
     if !config.is_configured() {
         return Err(ApiError::new(
             "email_not_configured",
-            "Подтверждение e-mail временно недоступно. Обратитесь к администратору игры.",
+            "E-mail confirmation is temporarily unavailable. Contact the game administrator.",
         ));
     }
 
@@ -508,7 +508,7 @@ fn local_start_email(
         if wait > 0 {
             return Err(ApiError::new(
                 "email_cooldown",
-                format!("Повторно отправить код можно через {wait} сек."),
+                format!("You can resend the code in {wait} sec."),
             ));
         }
     }
@@ -529,7 +529,7 @@ fn local_start_email(
     db.activity(
         user.id,
         "security",
-        "Запрошено подтверждение e-mail",
+        "E-mail confirmation requested",
         &user.email,
     )?;
 
@@ -549,14 +549,14 @@ fn local_confirm_email(
     if user.email_verified {
         return Err(ApiError::new(
             "email_already_verified",
-            "Этот e-mail уже подтверждён.",
+            "This e-mail is already confirmed.",
         ));
     }
 
     let Some(row) = db.email_code(user.id)? else {
         return Err(ApiError::new(
             "email_code_missing",
-            "Код не запрошен. Нажмите «Подтвердить e-mail».",
+            "No code has been requested. Click “Confirm e-mail”.",
         ));
     };
 
@@ -564,28 +564,28 @@ fn local_confirm_email(
         db.delete_email_code(user.id)?;
         return Err(ApiError::new(
             "email_code_invalid",
-            "Код повреждён. Запросите новый.",
+            "The code is corrupted. Request a new one.",
         ));
     }
     if !row.email.eq_ignore_ascii_case(&user.email) {
         db.delete_email_code(user.id)?;
         return Err(ApiError::new(
             "email_changed",
-            "E-mail изменился после отправки кода. Запросите новый код.",
+            "The e-mail changed after the code was sent. Request a new code.",
         ));
     }
     if row.expires_at <= now() {
         db.delete_email_code(user.id)?;
         return Err(ApiError::new(
             "email_code_expired",
-            "Код истёк. Запросите новый.",
+            "The code has expired. Request a new one.",
         ));
     }
     if row.attempts >= MAX_EMAIL_ATTEMPTS {
         db.delete_email_code(user.id)?;
         return Err(ApiError::new(
             "too_many_attempts",
-            "Слишком много неверных попыток. Запросите новый код.",
+            "Too many incorrect attempts. Request a new code.",
         ));
     }
 
@@ -594,7 +594,7 @@ fn local_confirm_email(
         db.delete_email_code(user.id)?;
         return Err(ApiError::new(
             "email_code_invalid",
-            "Код повреждён. Запросите новый.",
+            "The code is corrupted. Request a new one.",
         ));
     };
     if code.len() != 6 || !expected.eq_ignore_ascii_case(&auth::hash_email_code(salt, &code)) {
@@ -603,13 +603,13 @@ fn local_confirm_email(
             db.delete_email_code(user.id)?;
             return Err(ApiError::new(
                 "too_many_attempts",
-                "Слишком много неверных попыток. Запросите новый код.",
+                "Too many incorrect attempts. Request a new code.",
             ));
         }
         return Err(ApiError::new(
             "invalid_code",
             format!(
-                "Неверный код. Осталось попыток: {}.",
+                "Invalid code. Attempts remaining: {}.",
                 MAX_EMAIL_ATTEMPTS - attempts
             ),
         ));
@@ -617,7 +617,7 @@ fn local_confirm_email(
 
     db.set_email_verified(user.id)?;
     db.delete_email_code(user.id)?;
-    db.activity(user.id, "security", "E-mail подтверждён", &user.email)?;
+    db.activity(user.id, "security", "E-mail confirmed", &user.email)?;
     Ok(db.find_user_by_id(user.id)?.dto())
 }
 
@@ -631,7 +631,7 @@ fn local_update_profile(
     let (user, _) = db.require_user(token)?;
 
     if db.email_taken(&email, Some(user.id))? {
-        return Err(ApiError::conflict("Этот e-mail уже используется."));
+        return Err(ApiError::conflict("This e-mail is already in use."));
     }
 
     let email_changed = !user.email.eq_ignore_ascii_case(&email);
@@ -643,9 +643,9 @@ fn local_update_profile(
     db.activity(
         user.id,
         "account",
-        "Профиль обновлён",
+        "Profile updated",
         if email_changed {
-            "E-mail изменён, требуется подтверждение"
+            "E-mail changed, confirmation required"
         } else {
             email.as_str()
         },
@@ -662,13 +662,13 @@ fn local_change_password(
     if !auth::verify_password(&payload.current_password, &user.password_hash) {
         return Err(ApiError::new(
             "invalid_password",
-            "Текущий пароль указан неверно.",
+            "The current password is incorrect.",
         ));
     }
     auth::validate_password(&payload.new_password)?;
     if payload.new_password == payload.current_password {
         return Err(ApiError::validation(
-            "Новый пароль должен отличаться от текущего.",
+            "The new password must be different from the current one.",
         ));
     }
     let hash = auth::hash_password(&payload.new_password)?;
@@ -677,8 +677,8 @@ fn local_change_password(
     db.activity(
         user.id,
         "security",
-        "Пароль изменён",
-        "Другие сессии закрыты",
+        "Password changed",
+        "Other sessions closed",
     )?;
     Ok(())
 }
@@ -700,7 +700,7 @@ impl RemoteApi {
         if base.is_empty() {
             return Err(ApiError::new(
                 "server_not_configured",
-                "В лаунчере не указан сервер аккаунтов.",
+                "No account server is configured in the launcher.",
             ));
         }
         let agent = ureq::AgentBuilder::new()
@@ -811,7 +811,7 @@ fn remote_error(error: ureq::Error) -> ApiError {
             let message = response
                 .into_json::<RemoteError>()
                 .map(|value| value.message)
-                .unwrap_or_else(|_| format!("Сервер аккаунтов вернул ошибку {status}."));
+                .unwrap_or_else(|_| format!("The account server returned error {status}."));
             match status {
                 401 => ApiError::unauthorized(message),
                 409 => ApiError::conflict(message),
@@ -822,7 +822,7 @@ fn remote_error(error: ureq::Error) -> ApiError {
         }
         _ => ApiError::new(
             "server_unavailable",
-            "Сервер аккаунтов недоступен. Проверьте интернет-соединение.",
+            "The account server is unavailable. Check your internet connection.",
         ),
     }
 }

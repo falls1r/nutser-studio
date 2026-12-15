@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { useI18n } from "../lib/i18n";
 
 type ToastTone = "success" | "error" | "info";
 
@@ -25,6 +26,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const counter = useRef(0);
 
@@ -63,7 +65,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <strong>{toast.title}</strong>
               {toast.message && <span>{toast.message}</span>}
             </span>
-            <button onClick={() => remove(toast.id)} aria-label="Закрыть">
+            <button onClick={() => remove(toast.id)} aria-label={t("Close")}>
               <X size={14} />
             </button>
           </div>

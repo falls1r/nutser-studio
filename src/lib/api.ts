@@ -42,7 +42,7 @@ function normalizeError(value: unknown): NutserError {
       );
     }
   }
-  return new NutserError("Не удалось выполнить действие. Попробуйте ещё раз.");
+  return new NutserError("Could not perform the action. Please try again.");
 }
 
 async function command<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -53,7 +53,7 @@ async function command<T>(name: string, args?: Record<string, unknown>): Promise
     if (isPreviewMode) {
       return (await mockCommand(name, args ?? {})) as T;
     }
-    throw new NutserError("Приложение запущено вне Tauri. Используйте npm run tauri dev.");
+    throw new NutserError("The application is running outside Tauri. Use npm run tauri dev.");
   } catch (error) {
     throw normalizeError(error);
   }

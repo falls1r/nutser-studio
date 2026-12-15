@@ -18,11 +18,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::Manager;
 
-/// Запускает процесс без консольного окна.
+/// Starts a process without a console window.
 ///
-/// На Windows выставляется `CREATE_NO_WINDOW`, поэтому игры и их консольные
-/// помощники (cmd, bat, скрипты) не показывают чёрные окна при запуске из
-/// готового лаунчера.
+/// On Windows, `CREATE_NO_WINDOW` is set so games and their console
+/// helpers (cmd, bat, scripts) do not flash black windows when started from
+/// the built launcher.
 pub(crate) fn hidden_command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
     let mut command = std::process::Command::new(program);
     #[cfg(windows)]
@@ -65,7 +65,7 @@ fn initial_state(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error
                     Ok(database) => database,
                     Err(_) if config.is_portable() => {
                         eprintln!(
-                            "[nutser] портативная база недоступна; используем папку приложения"
+                            "[nutser] portable database unavailable; using application folder"
                         );
                         let fallback_dir = app_data.join("players").join(&launcher_profile.id);
                         Database::sqlite(&fallback_dir.join("nutser.db"))?
@@ -106,18 +106,18 @@ fn initial_state(app: &tauri::App) -> Result<AppState, Box<dyn std::error::Error
     })
 }
 
-/// Собирает готовый лаунчер без запуска интерфейса Studio.
+/// Builds the finished launcher without launching the Studio UI.
 ///
-/// `nutser.exe --build-launcher <payload.json>` — используется для
-/// автоматизированной пересборки клиента. Результат пишется рядом с
-/// payload-файлом в `<payload>.result.json`.
+/// `nutser.exe --build-launcher <payload.json>` — used for
+/// automated client rebuilds. The result is written next to the
+/// payload file as `<payload>.result.json`.
 fn run_build_cli() -> Option<i32> {
     let mut args = std::env::args().skip(1);
     if args.next().as_deref() != Some("--build-launcher") {
         return None;
     }
     let Some(payload_path) = args.next() else {
-        eprintln!("[nutser] --build-launcher: не указан путь к payload-файлу");
+        eprintln!("[nutser] --build-launcher: no payload file path specified");
         return Some(2);
     };
 
@@ -125,10 +125,10 @@ fn run_build_cli() -> Option<i32> {
     let result_path = payload_path.with_extension("result.json");
 
     let outcome = std::fs::read_to_string(&payload_path)
-        .map_err(|error| format!("не удалось прочитать payload: {error}"))
+        .map_err(|error| format!("failed to read payload: {error}"))
         .and_then(|raw| {
             serde_json::from_str::<profile::BuildLauncherPayload>(&raw)
-                .map_err(|error| format!("некорректный payload: {error}"))
+                .map_err(|error| format!("invalid payload: {error}"))
         })
         .and_then(|payload| {
             profile::build_launcher(&payload).map_err(|error| error.message)
@@ -144,7 +144,7 @@ fn run_build_cli() -> Option<i32> {
         Err(message) => {
             let body = serde_json::json!({ "error": message });
             let _ = std::fs::write(&result_path, body.to_string());
-            eprintln!("[nutser] сборка лаунчера не удалась: {message}");
+            eprintln!("[nutser] launcher build failed: {message}");
             Some(1)
         }
     }
@@ -168,23 +168,23 @@ pub fn run() {
                 Ok(state) => state,
                 Err(error) => {
                     if player_mode {
-                        eprintln!("[nutser] не удалось запустить лаунчер");
+                        eprintln!("[nutser] failed to start launcher");
                     } else {
-                        eprintln!("[nutser] не удалось запустить Studio: {error}");
+                        eprintln!("[nutser] failed to start Studio: {error}");
                     }
                     let message = if player_mode {
-                        "Лаунчер не смог подключиться к серверу аккаунтов.\n\n\
-                         Проверьте интернет-соединение. Если ошибка повторяется, \
-                         обратитесь к администратору игры."
+                        "The launcher could not connect to the account server.\n\n\
+                         Check your internet connection. If the error persists, \
+                         contact the game administrator."
                             .to_string()
                     } else {
                         format!(
-                            "Не удалось подключиться к базе данных лаунчера.\n\n{error}\n\n\
-                             Проверьте строку подключения или права доступа к файлу базы."
+                            "Could not connect to the launcher database.\n\n{error}\n\n\
+                             Check the connection string or the database file permissions."
                         )
                     };
                     let _ = rfd::MessageDialog::new()
-                        .set_title(if player_mode { "Лаунчер" } else { "Nutser Studio" })
+                        .set_title(if player_mode { "Launcher" } else { "Nutser Studio" })
                         .set_description(&message)
                         .set_level(rfd::MessageLevel::Error)
                         .show();
@@ -194,8 +194,8 @@ pub fn run() {
             if let Some(launcher_profile) = &state.profile {
                 if let Some(window) = app.get_webview_window("main") {
                     let _ = window.set_title(launcher_profile.display_name());
-                    // Готовый лаунчер открывается бордерлесс: без системной рамки,
-                    // на весь экран поверх рабочего стола.
+                    // The built launcher opens borderless: no system frame,
+                    // fullscreen above the desktop.
                     let _ = window.maximize();
                 }
             }

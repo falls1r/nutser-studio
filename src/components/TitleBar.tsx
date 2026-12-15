@@ -1,7 +1,8 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Maximize2, Minus, Moon, Sun, X } from "lucide-react";
+import { Languages, Maximize2, Minus, Moon, Sun, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { isTauri } from "../lib/api";
+import { LOCALES, useI18n, type LocaleCode } from "../lib/i18n";
 import type { Mode } from "../lib/types";
 import { LogoMark } from "./Logo";
 
@@ -12,6 +13,7 @@ interface TitleBarProps {
 }
 
 export function TitleBar({ mode, gameName, logo }: TitleBarProps) {
+  const { locale, setLocale, t } = useI18n();
   const [theme, setTheme] = useState<"light" | "dark">(() =>
     document.documentElement.dataset.theme === "dark" ? "dark" : "light",
   );
@@ -21,7 +23,7 @@ export function TitleBar({ mode, gameName, logo }: TitleBarProps) {
     try {
       localStorage.setItem("nutser.theme", theme);
     } catch {
-      // localStorage может быть недоступен в некоторых окружениях.
+      // localStorage may be unavailable in some environments.
     }
   }, [theme]);
 
@@ -43,7 +45,7 @@ export function TitleBar({ mode, gameName, logo }: TitleBarProps) {
     >
       <div className="titlebar-brand" data-tauri-drag-region>
         <LogoMark size={19} src={logo} />
-        <span>{mode === "studio" ? "Nutser Studio" : gameName || "Launcher"}</span>
+        <span>{mode === "studio" ? "Nutser Studio" : gameName || t("Launcher")}</span>
         {mode === "studio" && (
           <>
             <span className="titlebar-divider" data-tauri-drag-region />
@@ -52,44 +54,60 @@ export function TitleBar({ mode, gameName, logo }: TitleBarProps) {
             </span>
           </>
         )}
-        {!isTauri && <span className="preview-pill">ПРЕВЬЮ</span>}
+        {!isTauri && <span className="preview-pill">PREVIEW</span>}
       </div>
 
       <div className="titlebar-drag" data-tauri-drag-region>
         {mode === "studio" && (
           <span className="titlebar-caption" data-tauri-drag-region>
-            конструктор лаунчеров
+            launcher builder
           </span>
         )}
       </div>
 
       <div className="titlebar-actions">
+        {mode === "player" && (
+          <label className="titlebar-locale" title={t("Language")}>
+            <Languages size={13} />
+            <select
+              value={locale}
+              onChange={(event) => setLocale(event.target.value as LocaleCode)}
+              aria-label={t("Language")}
+            >
+              {LOCALES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           className="titlebar-btn theme-btn"
           onClick={() => setTheme((current) => (current === "light" ? "dark" : "light"))}
-          aria-label={theme === "light" ? "Включить тёмную тему" : "Включить светлую тему"}
-          title={theme === "light" ? "Тёмная тема" : "Светлая тема"}
+          aria-label={theme === "light" ? t("Enable dark theme") : t("Enable light theme")}
+          title={theme === "light" ? t("Dark theme") : t("Light theme")}
         >
           {theme === "light" ? <Moon size={13} /> : <Sun size={13} />}
         </button>
         <button
           className="titlebar-btn window-btn"
           onClick={() => windowAction("minimize")}
-          aria-label="Свернуть"
+          aria-label={t("Minimize")}
         >
           <Minus size={14} />
         </button>
         <button
           className="titlebar-btn window-btn"
           onClick={() => windowAction("maximize")}
-          aria-label="Развернуть"
+          aria-label={t("Maximize")}
         >
           <Maximize2 size={12} />
         </button>
         <button
           className="titlebar-btn window-btn close"
           onClick={() => windowAction("close")}
-          aria-label="Закрыть"
+          aria-label={t("Close")}
         >
           <X size={14} />
         </button>

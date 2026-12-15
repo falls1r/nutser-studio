@@ -27,7 +27,7 @@ foreach ($arch in $Arch) {
     try {
         cmd /c "npm run tauri build -- --target $target"
         if ($LASTEXITCODE -ne 0) {
-            throw "Сборка для $target завершилась ошибкой."
+            throw "Build for $target failed."
         }
     }
     finally {
@@ -40,7 +40,7 @@ foreach ($arch in $Arch) {
         New-Item -ItemType Directory -Force -Path $buildDir | Out-Null
         Get-ChildItem $bundle -Filter "*.exe" | ForEach-Object {
             Copy-Item $_.FullName (Join-Path $buildDir $_.Name) -Force
-            Write-Host "готово: build\$($_.Name)"
+            Write-Host "done: build\$($_.Name)"
         }
     }
 }

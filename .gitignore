@@ -1,30 +1,30 @@
-# Зависимости
+# Dependencies
 node_modules/
 
-# Сборка фронтенда
+# Frontend build
 dist/
 *.tsbuildinfo
 
-# Сборка Rust / Tauri
+# Rust / Tauri build
 src-tauri/target/
 src-tauri/gen/
 
-# Локальные сборки и бинарные ассеты (скачиваются scripts/fetch-assets.*)
+# Local builds and binary assets (downloaded by scripts/fetch-assets.*)
 build/
 src-tauri/nsis/
 src-tauri/runtimes/
 
-# Релизные заметки живут в GitHub Releases, не в исходниках
+# Release notes live in GitHub Releases, not in the source tree
 RELEASE_NOTES*.md
 
-# Локальные данные и профили
+# Local data and profiles
 *.db
 *.db-shm
 *.db-wal
 launcher-profile.json
 data/
 
-# Окружение и редакторы
+# Environment and editors
 .env
 .env.local
 .vscode/

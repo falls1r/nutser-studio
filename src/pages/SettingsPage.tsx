@@ -29,6 +29,7 @@ import {
 } from "../lib/format";
 import { OtpInput } from "../components/OtpInput";
 import { useToast } from "../components/Toast";
+import { useI18n } from "../lib/i18n";
 
 interface SettingsPageProps {
   dashboard: Dashboard;
@@ -48,6 +49,7 @@ export function SettingsPage({
   emailConfirmationEnabled = true,
 }: SettingsPageProps) {
   const toast = useToast();
+  const { t } = useI18n();
   const { user } = dashboard;
 
   const [displayName, setDisplayName] = useState(user.displayName);
@@ -99,10 +101,10 @@ export function SettingsPage({
       });
       onUserUpdated(updated);
       setProfileSaved(true);
-      toast.push("success", "Профиль сохранён", "Изменения применены.");
+      toast.push("success", t("Profile saved"), t("Changes applied."));
       window.setTimeout(() => setProfileSaved(false), 2200);
     } catch (caught) {
-      const message = caught instanceof Error ? caught.message : "Не удалось сохранить профиль.";
+      const message = caught instanceof Error ? caught.message : t("Could not save the profile.");
       setProfileError(message);
     } finally {
       setSavingProfile(false);
@@ -113,7 +115,7 @@ export function SettingsPage({
     event.preventDefault();
     setPasswordError(null);
     if (newPassword !== confirmPassword) {
-      setPasswordError("Новые пароли не совпадают.");
+      setPasswordError(t("New passwords do not match."));
       return;
     }
     setSavingPassword(true);
@@ -122,13 +124,13 @@ export function SettingsPage({
         currentPassword,
         newPassword,
       });
-      toast.push("success", "Пароль изменён", "Остальные сессии закрыты.");
+      toast.push("success", t("Password changed"), t("Other sessions have been closed."));
       setPasswordOpen(false);
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch (caught) {
-      setPasswordError(caught instanceof Error ? caught.message : "Не удалось изменить пароль.");
+      setPasswordError(caught instanceof Error ? caught.message : t("Could not change the password."));
     } finally {
       setSavingPassword(false);
     }
@@ -147,7 +149,7 @@ export function SettingsPage({
       setDisableOpen(false);
     } catch (caught) {
       setTotpError(
-        caught instanceof Error ? caught.message : "Не удалось начать настройку 2FA.",
+        caught instanceof Error ? caught.message : t("Could not start 2FA setup."),
       );
     } finally {
       setTotpBusy(false);
@@ -167,10 +169,10 @@ export function SettingsPage({
       setTotpOpen(false);
       setTotpSetup(null);
       setTotpCode("");
-      toast.push("success", "2FA подключена", "Теперь вход подтверждается кодом.");
+      toast.push("success", t("2FA enabled"), t("Sign-in now requires a code."));
     } catch (caught) {
       setTotpError(
-        caught instanceof Error ? caught.message : "Не удалось проверить код.",
+        caught instanceof Error ? caught.message : t("Could not verify the code."),
       );
       setTotpCode("");
     } finally {
@@ -182,9 +184,9 @@ export function SettingsPage({
     if (!totpSetup) return;
     try {
       await navigator.clipboard.writeText(totpSetup.secret);
-      toast.push("success", "Ключ скопирован", "Вставьте его в приложение-аутентификатор.");
+      toast.push("success", t("Key copied"), t("Paste it into your authenticator app."));
     } catch {
-      setTotpError("Не удалось скопировать ключ. Выделите его вручную.");
+      setTotpError(t("Could not copy the key. Select it manually."));
     }
   };
 
@@ -206,10 +208,10 @@ export function SettingsPage({
       onUserUpdated(updated);
       setDisableOpen(false);
       setDisablePassword("");
-      toast.push("info", "2FA отключена", "Вход теперь защищён только паролем.");
+      toast.push("info", t("2FA disabled"), t("Sign-in is now protected by password only."));
     } catch (caught) {
       setDisableError(
-        caught instanceof Error ? caught.message : "Не удалось отключить 2FA.",
+        caught instanceof Error ? caught.message : t("Could not disable 2FA."),
       );
     } finally {
       setDisableBusy(false);
@@ -225,11 +227,11 @@ export function SettingsPage({
       const started = await api.startEmailVerification(session.token);
       setEmailRequested(true);
       setEmailCode("");
-      setEmailInfo(`Код отправлен на ${started.email}. Действует 10 минут.`);
-      toast.push("success", "Письмо отправлено", "Проверьте входящие и папку «Спам».");
+      setEmailInfo(t("Code sent to {email}. Valid for 10 minutes.", { email: started.email }));
+      toast.push("success", t("Email sent"), t("Check your inbox and Spam folder."));
     } catch (caught) {
       setEmailError(
-        caught instanceof Error ? caught.message : "Не удалось отправить письмо.",
+        caught instanceof Error ? caught.message : t("Could not send the email."),
       );
     } finally {
       setEmailBusy(false);
@@ -246,9 +248,9 @@ export function SettingsPage({
       setEmailRequested(false);
       setEmailCode("");
       setEmailInfo(null);
-      toast.push("success", "E-mail подтверждён", "Адрес привязан к аккаунту.");
+      toast.push("success", t("E-mail confirmed"), t("The address is linked to the account."));
     } catch (caught) {
-      setEmailError(caught instanceof Error ? caught.message : "Неверный код.");
+      setEmailError(caught instanceof Error ? caught.message : t("Invalid code."));
       setEmailCode("");
     } finally {
       setEmailBusy(false);
@@ -264,8 +266,8 @@ export function SettingsPage({
     <div className="settings-page">
       <header className="page-heading">
         <div>
-          <span className="eyebrow line-eyebrow">ACCOUNT / SETTINGS</span>
-          <h1>Настройки</h1>
+          <span className="eyebrow line-eyebrow">{t("ACCOUNT")} / {t("Settings").toUpperCase()}</span>
+          <h1>{t("Settings")}</h1>
         </div>
       </header>
 
@@ -274,21 +276,21 @@ export function SettingsPage({
           <section className="glass-card settings-card profile-card">
             <div className="settings-card-head">
               <div>
-                <span className="card-kicker">ПРОФИЛЬ</span>
-                <h2>Личные данные</h2>
+                <span className="card-kicker">{t("PROFILE")}</span>
+                <h2>{t("Personal details")}</h2>
               </div>
               <span className="avatar avatar-lg">{initials(user.displayName)}</span>
             </div>
 
             <div className="profile-meta">
               <span>@{user.username}</span>
-              <span>Аккаунт #{String(user.id).padStart(4, "0")}</span>
-              <span>с {formatDate(user.createdAt)}</span>
+              <span>{t("Account #{id}", { id: String(user.id).padStart(4, "0") })}</span>
+              <span>{t("since {date}", { date: formatDate(user.createdAt) })}</span>
             </div>
 
             <form className="settings-form" onSubmit={saveProfile}>
               <label className="field">
-                <span className="field-label">Отображаемое имя</span>
+                <span className="field-label">{t("Display name")}</span>
                 <div className="field-control plain">
                   <User size={16} />
                   <input
@@ -299,7 +301,7 @@ export function SettingsPage({
                 </div>
               </label>
               <label className="field">
-                <span className="field-label">E-mail</span>
+                <span className="field-label">{t("Email")}</span>
                 <div className="field-control plain">
                   <Mail size={16} />
                   <input
@@ -311,8 +313,8 @@ export function SettingsPage({
                 </div>
                 <span className="settings-note">
                   {emailConfirmationEnabled
-                    ? "При изменении адреса подтверждение e-mail сбрасывается."
-                    : "Добавление и изменение e-mail недоступно: подтверждение почты не подключено в этом лаунчере."}
+                    ? t("Changing the address resets e-mail confirmation.")
+                    : t("Adding or changing the e-mail is unavailable: email confirmation is not configured in this launcher.")}
                 </span>
               </label>
 
@@ -331,7 +333,7 @@ export function SettingsPage({
                 ) : (
                   <Save size={16} />
                 )}
-                {savingProfile ? "Сохраняем..." : profileSaved ? "Сохранено" : "Сохранить"}
+                {savingProfile ? t("Saving...") : profileSaved ? t("Saved") : t("Save")}
               </button>
             </form>
           </section>
@@ -339,39 +341,34 @@ export function SettingsPage({
           <section className="glass-card settings-card email-card">
             <div className="settings-card-head">
               <div>
-                <span className="card-kicker">ПОЧТА</span>
-                <h2>Подтверждение e-mail</h2>
+                <span className="card-kicker">{t("MAIL")}</span>
+                <h2>{t("E-mail confirmation")}</h2>
               </div>
               <span className={`tiny-pill${user.emailVerified ? " success" : ""}`}>
                 {user.emailVerified ? <Check size={12} /> : <Mail size={12} />}
-                {user.emailVerified ? "подтверждён" : "не подтверждён"}
+                {user.emailVerified ? t("confirmed") : t("not confirmed")}
               </span>
             </div>
 
             <div className="settings-info-row">
-              <span>Адрес</span>
+              <span>{t("Address")}</span>
               <strong>{user.email}</strong>
             </div>
 
             {user.emailVerified ? (
               <p className="settings-note">
-                Адрес подтверждён
-                {user.emailVerifiedAt
-                  ? ` ${formatDate(user.emailVerifiedAt)}`
-                  : ""}
-                . Он используется для связи и восстановления доступа.
+                {t("Address confirmed{date}. It is used for contact and account recovery.", {
+                  date: user.emailVerifiedAt ? ` ${formatDate(user.emailVerifiedAt)}` : "",
+                })}
               </p>
             ) : !emailConfirmationEnabled ? (
               <p className="settings-note">
-                Подтверждение e-mail отключено в этом лаунчере. Аккаунт работает
-                без подтверждения адреса.
+                {t("E-mail confirmation is disabled in this launcher. The account works without address confirmation.")}
               </p>
             ) : (
               <>
                 <p className="settings-note">
-                  Подтверждение доказывает, что адрес принадлежит вам. Код
-                  отправляет сервер аккаунтов. Если письмо не пришло, проверьте
-                  папку «Спам» и повторите отправку.
+                  {t("Confirmation proves that the address belongs to you. The account server sends the code. If the email did not arrive, check your Spam folder and try again.")}
                 </p>
 
                 {!emailRequested ? (
@@ -385,11 +382,11 @@ export function SettingsPage({
                     ) : (
                       <Send size={14} />
                     )}
-                    {emailBusy ? "Отправляем..." : "Подтвердить e-mail"}
+                    {emailBusy ? t("Sending...") : t("Confirm e-mail")}
                   </button>
                 ) : (
                   <form className="email-code-form" onSubmit={confirmEmail}>
-                    <span className="field-label">Код из письма</span>
+                    <span className="field-label">{t("Code from the email")}</span>
                     <OtpInput
                       value={emailCode}
                       onChange={setEmailCode}
@@ -406,7 +403,7 @@ export function SettingsPage({
                         ) : (
                           <Check size={14} />
                         )}
-                        Подтвердить
+                        {t("Confirm")}
                       </button>
                       <button
                         type="button"
@@ -414,7 +411,7 @@ export function SettingsPage({
                         onClick={() => void requestEmail()}
                         disabled={emailBusy}
                       >
-                        Отправить снова
+                        {t("Send again")}
                       </button>
                     </div>
                   </form>
@@ -439,12 +436,12 @@ export function SettingsPage({
           <section className="glass-card settings-card security-card">
             <div className="settings-card-head">
               <div>
-                <span className="card-kicker">БЕЗОПАСНОСТЬ</span>
-                <h2>Доступ к аккаунту</h2>
+                <span className="card-kicker">{t("SECURITY")}</span>
+                <h2>{t("Account access")}</h2>
               </div>
               <span className={`tiny-pill${user.totpEnabled ? " success" : ""}`}>
                 {user.totpEnabled ? <Check size={12} /> : <ShieldOff size={12} />}
-                {user.totpEnabled ? "2FA активна" : "2FA выключена"}
+                {user.totpEnabled ? t("2FA enabled") : t("2FA disabled")}
               </span>
             </div>
 
@@ -458,12 +455,12 @@ export function SettingsPage({
                 <strong>Google Authenticator</strong>
                 <span>
                   {user.totpEnabled
-                    ? "6 цифр · обновление 30 секунд"
-                    : "Можно подключить по желанию"}
+                    ? t("6 digits · refreshes every 30 seconds")
+                    : t("Optional — you can enable it")}
                 </span>
               </div>
               <span className={`provider-state${user.totpEnabled ? "" : " muted"}`}>
-                {user.totpEnabled ? "ПОДКЛЮЧЕНО" : "НЕ ПОДКЛЮЧЕНО"}
+                {user.totpEnabled ? t("CONNECTED") : t("NOT CONNECTED")}
               </span>
             </div>
 
@@ -474,7 +471,7 @@ export function SettingsPage({
                   onClick={toggleDisable}
                 >
                   <ShieldOff size={14} />
-                  {disableOpen ? "Отмена" : "Отключить 2FA"}
+                  {disableOpen ? t("Cancel") : t("Disable 2FA")}
                 </button>
               ) : (
                 <button
@@ -487,12 +484,12 @@ export function SettingsPage({
                   ) : (
                     <ShieldCheck size={14} />
                   )}
-                  {totpBusy ? "Готовим..." : "Подключить 2FA"}
+                  {totpBusy ? t("Preparing...") : t("Enable 2FA")}
                 </button>
               )}
               {!user.totpEnabled && (
                 <span className="settings-note">
-                  Необязательно: без 2FA вход работает по паролю.
+                  {t("Optional: without 2FA, sign-in works by password.")}
                 </span>
               )}
             </div>
@@ -507,7 +504,7 @@ export function SettingsPage({
             {disableOpen && (
               <form className="password-form" onSubmit={disableTotp}>
                 <label className="field">
-                  <span className="field-label">Пароль для отключения 2FA</span>
+                  <span className="field-label">{t("Password to disable 2FA")}</span>
                   <div className="field-control plain">
                     <LockKeyhole size={16} />
                     <input
@@ -533,7 +530,7 @@ export function SettingsPage({
                   </div>
                 )}
                 <p className="settings-note">
-                  Подтвердите пароль. 2FA можно снова включить в любой момент.
+                  {t("Confirm your password. You can enable 2FA again at any time.")}
                 </p>
                 <div className="email-code-actions">
                   <button
@@ -545,14 +542,14 @@ export function SettingsPage({
                     ) : (
                       <ShieldOff size={14} />
                     )}
-                    Отключить
+                    {t("Disable")}
                   </button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-compact"
                     onClick={toggleDisable}
                   >
-                    Отмена
+                    {t("Cancel")}
                   </button>
                 </div>
               </form>
@@ -560,10 +557,10 @@ export function SettingsPage({
 
             {totpOpen && totpSetup && (
               <div className="totp-setup-panel">
-                <span className="field-label">Подключение Google Authenticator</span>
+                <span className="field-label">{t("Connect Google Authenticator")}</span>
                 <div className="setup-grid compact">
                   <div className="qr-frame">
-                    <img src={totpSetup.qrDataUrl} alt="QR-код для подключения 2FA" />
+                    <img src={totpSetup.qrDataUrl} alt={t("QR code for 2FA setup")} />
                     <span className="qr-corner tl" />
                     <span className="qr-corner tr" />
                     <span className="qr-corner bl" />
@@ -572,23 +569,23 @@ export function SettingsPage({
                   <div className="setup-info">
                     <div className="setup-step">
                       <span>01</span>
-                      <p>Откройте приложение и выберите «Добавить аккаунт».</p>
+                      <p>{t("Open the app and choose “Add account”.")}</p>
                     </div>
                     <div className="setup-step">
                       <span>02</span>
-                      <p>Наведите камеру на QR-код или вставьте ключ вручную.</p>
+                      <p>{t("Point the camera at the QR code or enter the key manually.")}</p>
                     </div>
                     <div className="setup-step">
                       <span>03</span>
-                      <p>Введите шестизначный код ниже.</p>
+                      <p>{t("Enter the 6-digit code below.")}</p>
                     </div>
                   </div>
                 </div>
 
                 <div className="secret-row">
-                  <span>Ключ вручную</span>
+                  <span>{t("Manual key")}</span>
                   <code>{totpSetup.secret}</code>
-                  <button onClick={() => void copyTotpSecret()} aria-label="Скопировать ключ">
+                  <button onClick={() => void copyTotpSecret()} aria-label={t("Copy key")}>
                     <Copy size={15} />
                   </button>
                 </div>
@@ -616,7 +613,7 @@ export function SettingsPage({
                     ) : (
                       <ShieldCheck size={14} />
                     )}
-                    Подключить
+                    {t("Enable")}
                   </button>
                   <button
                     type="button"
@@ -627,7 +624,7 @@ export function SettingsPage({
                       setTotpError(null);
                     }}
                   >
-                    Отмена
+                    {t("Cancel")}
                   </button>
                 </div>
               </div>
@@ -635,8 +632,7 @@ export function SettingsPage({
               </>
             ) : (
               <p className="settings-note">
-                Двухфакторная защита отключена в этом лаунчере. Вход выполняется
-                по паролю.
+                {t("Two-factor authentication is disabled in this launcher. Sign-in is by password.")}
               </p>
             )}
 
@@ -644,22 +640,22 @@ export function SettingsPage({
 
             <div className="password-head">
               <div>
-                <strong>Пароль</strong>
-                <span>Измените пароль, если он мог быть раскрыт.</span>
+                <strong>{t("Password")}</strong>
+                <span>{t("Change your password if it may have been exposed.")}</span>
               </div>
               <button
                 className={`btn btn-compact ${passwordOpen ? "btn-ghost" : "btn-secondary"}`}
                 onClick={() => setPasswordOpen((current) => !current)}
               >
                 <KeyRound size={14} />
-                {passwordOpen ? "Отмена" : "Изменить"}
+                {passwordOpen ? t("Cancel") : t("Change")}
               </button>
             </div>
 
             {passwordOpen && (
               <form className="password-form" onSubmit={savePassword}>
                 <label className="field">
-                  <span className="field-label">Текущий пароль</span>
+                  <span className="field-label">{t("Current password")}</span>
                   <div className="field-control plain">
                     <LockKeyhole size={16} />
                     <input
@@ -680,7 +676,7 @@ export function SettingsPage({
                 </label>
                 <div className="field-grid">
                   <label className="field">
-                    <span className="field-label">Новый пароль</span>
+                    <span className="field-label">{t("New password")}</span>
                     <div className="field-control plain">
                       <KeyRound size={16} />
                       <input
@@ -688,12 +684,12 @@ export function SettingsPage({
                         value={newPassword}
                         onChange={(event) => setNewPassword(event.target.value)}
                         autoComplete="new-password"
-                        placeholder="Минимум 8 символов"
+                        placeholder={t("At least 8 characters")}
                       />
                     </div>
                   </label>
                   <label className="field">
-                    <span className="field-label">Повторите</span>
+                    <span className="field-label">{t("Repeat")}</span>
                     <div className="field-control plain">
                       <KeyRound size={16} />
                       <input
@@ -701,7 +697,7 @@ export function SettingsPage({
                         value={confirmPassword}
                         onChange={(event) => setConfirmPassword(event.target.value)}
                         autoComplete="new-password"
-                        placeholder="Ещё раз"
+                        placeholder={t("Again")}
                       />
                     </div>
                   </label>
@@ -713,11 +709,11 @@ export function SettingsPage({
                   </div>
                 )}
                 <p className="settings-note">
-                  После смены пароля все другие сессии будут закрыты.
+                  {t("After changing the password, all other sessions will be closed.")}
                 </p>
                 <button className="btn btn-primary btn-compact" disabled={savingPassword}>
                   {savingPassword ? <Loader2 size={15} className="spin" /> : <Save size={15} />}
-                  Обновить пароль
+                  {t("Update password")}
                 </button>
               </form>
             )}
@@ -726,12 +722,12 @@ export function SettingsPage({
 
             <div className="logout-row">
               <div>
-                <strong>Завершить сессию</strong>
-                <span>Выйти на этом устройстве.</span>
+                <strong>{t("End session")}</strong>
+                <span>{t("Sign out on this device.")}</span>
               </div>
               <button className="btn btn-ghost btn-compact" onClick={() => void onLogout()}>
                 <LogOut size={14} />
-                Выйти
+                {t("Sign out")}
               </button>
             </div>
           </section>

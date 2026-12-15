@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { Dashboard, Session } from "../lib/types";
 import { formatDate, formatRelative } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import type { PlayerPage } from "./PlayerShell";
 
 interface DashboardPageProps {
@@ -31,6 +32,7 @@ export function DashboardPage({
   onToggleGame,
   onNavigate,
 }: DashboardPageProps) {
+  const { t } = useI18n();
   const { game, status, user } = dashboard;
   const cover = game.screenshots[0];
   const longName = game.name.length > 18;
@@ -40,10 +42,10 @@ export function DashboardPage({
       <section className="dash-hero">
         <div className="dash-hero-copy">
           <span className="eyebrow line-eyebrow">
-            {status.running ? "ИГРА ЗАПУЩЕНА / СЕССИЯ АКТИВНА" : "ГЛАВНАЯ / ONLINE"}
+            {status.running ? t("GAME RUNNING / SESSION ACTIVE") : t("HOME / ONLINE")}
           </span>
           <h1 className={longName ? "long" : ""}>
-            <span>С возвращением, {user.displayName}.</span>
+            <span>{t("Welcome back, {name}.", { name: user.displayName })}</span>
             {game.name}
           </h1>
 
@@ -65,39 +67,39 @@ export function DashboardPage({
                 <Play size={18} fill="currentColor" />
               )}
               {!game.available
-                ? "Нет доступа"
+                ? t("No access")
                 : !game.installed
                   ? game.downloadUrl
-                    ? "Скачать игру"
-                    : "Не установлена"
+                    ? t("Download game")
+                    : t("Not installed")
                   : gameBusy
-                    ? "Подождите..."
+                    ? t("Please wait...")
                     : status.running
-                      ? "Остановить игру"
-                      : "Запустить игру"}
+                      ? t("Stop game")
+                      : t("Start game")}
             </button>
             <button className="btn btn-ghost" onClick={() => onNavigate("game")}>
               <Gamepad2 size={17} />
-              Библиотека
+              {t("Library")}
             </button>
           </div>
         </div>
 
         <aside className="dash-stats">
           <div className="dash-stat">
-            <span>ИГР</span>
+            <span>{t("GAMES")}</span>
             <strong>{String(dashboard.games.length).padStart(2, "0")}</strong>
-            <small>в библиотеке</small>
+            <small>{t("in library")}</small>
           </div>
           <div className="dash-stat">
-            <span>ЗАПУСКОВ</span>
+            <span>{t("LAUNCHES")}</span>
             <strong>{String(dashboard.launchCount).padStart(2, "0")}</strong>
-            <small>за всё время</small>
+            <small>{t("all time")}</small>
           </div>
           <div className="dash-stat">
-            <span>УЧАСТНИК</span>
+            <span>{t("MEMBER")}</span>
             <strong className="stat-date">{formatDate(dashboard.memberSince)}</strong>
-            <small>с нами</small>
+            <small>{t("with us")}</small>
           </div>
         </aside>
       </section>
@@ -119,20 +121,26 @@ export function DashboardPage({
             </div>
             <span className="game-art-status">
               <span className={`status-dot${status.running ? " live" : ""}`} />
-              {!game.installed ? "NEW" : !game.available ? "LOCKED" : status.running ? `PID ${status.pid ?? "—"}` : "READY"}
+              {!game.installed
+                ? t("NEW")
+                : !game.available
+                  ? t("LOCKED")
+                  : status.running
+                    ? `PID ${status.pid ?? "—"}`
+                    : t("READY")}
             </span>
           </div>
           <div className="game-card-body">
-            <span className="card-kicker">БИБЛИОТЕКА</span>
+            <span className="card-kicker">{t("LIBRARY")}</span>
             <h3>{game.name}</h3>
             <p>
               {!game.available
-                ? "Доступ к игре выдаётся администратором."
+                ? t("Access to the game is granted by the administrator.")
                 : !game.installed
-                  ? "Игра ещё не скачана. Откройте библиотеку и установите её."
+                  ? t("The game has not been downloaded yet. Open the library and install it.")
                   : status.running
-                    ? "Игра работает. Лаунчер отслеживает процесс."
-                    : "Готова к запуску. Все параметры сохранены."}
+                    ? t("The game is running. The launcher is tracking the process.")
+                    : t("Ready to launch. All settings are saved.")}
             </p>
             <button
               className="card-link"
@@ -140,12 +148,12 @@ export function DashboardPage({
               disabled={gameBusy || !game.available}
             >
               {!game.available
-                ? "Нет доступа"
+                ? t("No access")
                 : !game.installed
-                  ? "Скачать"
+                  ? t("Download")
                   : status.running
-                    ? "Остановить"
-                    : "Запустить"}
+                    ? t("Stop")
+                    : t("Start")}
               {gameBusy ? (
                 <Loader2 size={14} className="spin" />
               ) : !game.available ? (
@@ -163,21 +171,21 @@ export function DashboardPage({
 
         <article className="glass-card" onClick={() => onNavigate("game")}>
           <div className="card-topline">
-            <span className="card-kicker">СЕРВЕР</span>
-            <span className="mini-status">ONLINE</span>
+            <span className="card-kicker">{t("SERVER")}</span>
+            <span className="mini-status">{t("ONLINE")}</span>
           </div>
           <div className="card-symbol server">
             <Server size={24} />
           </div>
-          <h3>{game.serverName || "Сервер не указан"}</h3>
+          <h3>{game.serverName || t("Server not specified")}</h3>
           <p>
             {game.available
-              ? "Игровой сервер подключён к лаунчеру."
-              : "Доступ к игре и серверу выдаёт администратор."}
+              ? t("The game server is connected to the launcher.")
+              : t("Access to the game and server is granted by the administrator.")}
           </p>
           <div className="card-footer-row">
             <span className={`tiny-pill${game.available ? " success" : ""}`}>
-              {game.available ? "доступен" : "закрыт"}
+              {game.available ? t("available") : t("closed")}
             </span>
             <ArrowUpRight size={15} />
           </div>
@@ -185,21 +193,21 @@ export function DashboardPage({
 
         <article className="glass-card" onClick={() => onNavigate("settings")}>
           <div className="card-topline">
-            <span className="card-kicker">АККАУНТ</span>
-            <span className="mini-status">{user.emailVerified ? "OK" : "MAIL"}</span>
+            <span className="card-kicker">{t("ACCOUNT")}</span>
+            <span className="mini-status">{user.emailVerified ? t("OK") : t("MAIL")}</span>
           </div>
           <div className="card-symbol mail">
             <Mail size={24} />
           </div>
-          <h3>{user.emailVerified ? "E-mail подтверждён" : "Подтвердите e-mail"}</h3>
+          <h3>{user.emailVerified ? t("E-mail confirmed") : t("Confirm your e-mail")}</h3>
           <p>
             {user.emailVerified
-              ? "Адрес привязан к аккаунту. Его можно изменить в настройках профиля."
-              : "Подтвердите адрес в профиле, чтобы защитить аккаунт и получать важные уведомления."}
+              ? t("The address is linked to the account. You can change it in profile settings.")
+              : t("Confirm your address in your profile to secure your account and receive important notifications.")}
           </p>
           <div className="card-footer-row">
             <span className={`tiny-pill${user.emailVerified ? " success" : ""}`}>
-              {user.emailVerified ? "подтверждён" : "ожидает"}
+              {user.emailVerified ? t("confirmed") : t("waiting")}
             </span>
             <ArrowUpRight size={15} />
           </div>
@@ -207,7 +215,7 @@ export function DashboardPage({
 
         <article className="glass-card" onClick={() => onNavigate("activity")}>
           <div className="card-topline">
-            <span className="card-kicker">ПОСЛЕДНИЕ СОБЫТИЯ</span>
+            <span className="card-kicker">{t("RECENT ACTIVITY")}</span>
             <Activity size={15} />
           </div>
           <div className="mini-activity">
@@ -215,14 +223,14 @@ export function DashboardPage({
               <div className="mini-activity-row" key={item.id}>
                 <span className={`activity-dot ${item.kind}`} />
                 <div>
-                  <strong>{item.title}</strong>
+                  <strong>{t(item.title)}</strong>
                   <small>{formatRelative(item.createdAt)}</small>
                 </div>
               </div>
             ))}
           </div>
           <div className="card-footer-row">
-            <span className="tiny-pill">журнал</span>
+            <span className="tiny-pill">{t("journal")}</span>
             <ArrowUpRight size={15} />
           </div>
         </article>

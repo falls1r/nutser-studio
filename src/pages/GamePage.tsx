@@ -14,6 +14,7 @@ import {
 import { api, isTauri } from "../lib/api";
 import type { Dashboard, GameProfile } from "../lib/types";
 import { basename, dirname, formatRelative } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import { useToast } from "../components/Toast";
 import { Markdown } from "../components/Markdown";
 
@@ -39,6 +40,7 @@ export function GamePage({
   onRefresh,
 }: GamePageProps) {
   const toast = useToast();
+  const { t } = useI18n();
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [lightbox, setLightbox] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function GamePage({
     } catch (caught) {
       toast.push(
         "error",
-        "Не удалось открыть папку",
+        t("Could not open the folder"),
         caught instanceof Error ? caught.message : undefined,
       );
     }
@@ -61,7 +63,11 @@ export function GamePage({
   const download = async () => {
     if (downloading) return;
     if (!game.downloadUrl) {
-      toast.push("error", "Скачивание недоступно", "Администратор не указал ссылку на игру.");
+      toast.push(
+        "error",
+        t("Download unavailable"),
+        t("The administrator has not provided a game download link."),
+      );
       return;
     }
     setDownloading(true);
@@ -83,17 +89,17 @@ export function GamePage({
           }
         });
       } catch {
-        // прогресс не критичен
+        // Progress is optional.
       }
     }
     try {
       await api.downloadGame(token, game.id);
-      toast.push("success", "Игра установлена", `${game.name} готова к запуску.`);
+      toast.push("success", t("Game installed"), t("{name} is ready to launch.", { name: game.name }));
       onRefresh();
     } catch (caught) {
       toast.push(
         "error",
-        "Не удалось скачать игру",
+        t("Could not download the game"),
         caught instanceof Error ? caught.message : undefined,
       );
     } finally {
@@ -113,13 +119,13 @@ export function GamePage({
       <header className="page-heading">
         <div>
           <span className="eyebrow line-eyebrow">
-            LIBRARY / {String(games.length).padStart(2, "0")}
+            {t("LIBRARY")} / {String(games.length).padStart(2, "0")}
           </span>
-          <h1>Библиотека игр</h1>
+          <h1>{t("Game library")}</h1>
         </div>
         <span className="page-heading-meta">
           <span className={`status-dot${status.running ? " live" : ""}`} />
-          {status.running ? "процесс запущен" : "готова к запуску"}
+          {status.running ? t("process running") : t("ready to launch")}
         </span>
       </header>
 
@@ -139,13 +145,13 @@ export function GamePage({
               <small>{basename(entry.executable)}</small>
             </span>
             {!entry.available ? (
-              <span className="game-library-state locked">НЕТ ДОСТУПА</span>
+              <span className="game-library-state locked">{t("NO ACCESS")}</span>
             ) : entry.id === selectedGameId && status.running ? (
-              <span className="game-library-state live">В ИГРЕ</span>
+              <span className="game-library-state live">{t("IN GAME")}</span>
             ) : entry.id === selectedGameId ? (
-              <span className="game-library-state">ВЫБРАНА</span>
+              <span className="game-library-state">{t("SELECTED")}</span>
             ) : (
-              <span className="game-library-state muted">ИГРАТЬ</span>
+              <span className="game-library-state muted">{t("PLAY")}</span>
             )}
           </button>
         ))}
@@ -166,41 +172,41 @@ export function GamePage({
               .toUpperCase()}
           </div>
           <div className="game-detail-art-copy">
-            <span>INSTALLED · VERIFIED</span>
+            <span>{t("INSTALLED · VERIFIED")}</span>
             <strong>{game.name}</strong>
             <small>{basename(game.executable)}</small>
           </div>
           {status.running && (
             <span className="game-live-badge">
               <span className="status-dot live" />
-              RUNNING
+              {t("RUNNING")}
             </span>
           )}
         </div>
 
         <div className="game-detail-info">
-          <span className="eyebrow">ИГРОВОЙ КЛИЕНТ</span>
+          <span className="eyebrow">{t("GAME CLIENT")}</span>
           <h2>{game.name}</h2>
           <p>
             {!game.available
-              ? "Доступ к этой игре выдаётся администратором. После выдачи игра появится в библиотеке."
+              ? t("Access to this game is granted by the administrator. Once granted, the game will appear in the library.")
               : status.running
-                ? "Игра запущена через лаунчер. Сессия защищена, процесс отслеживается."
-                : "Исполняемый файл подключён к лаунчеру. Параметры запуска сохранены, игра готова к работе."}
+                ? t("The game was launched through the launcher. The session is secure and the process is tracked.")
+                : t("The executable is connected to the launcher. Launch settings are saved and the game is ready.")}
           </p>
 
           <div className="game-facts">
             <div>
-              <span><Gamepad2 size={13} /> СОСТОЯНИЕ</span>
-              <strong>{status.running ? "В ИГРЕ" : "ГОТОВА"}</strong>
+              <span><Gamepad2 size={13} /> {t("STATE")}</span>
+              <strong>{status.running ? t("IN GAME") : t("READY")}</strong>
             </div>
             <div>
-              <span><Clock3 size={13} /> ПОСЛЕДНИЙ ЗАПУСК</span>
-              <strong>{lastLaunch ? formatRelative(lastLaunch.createdAt) : "ещё не было"}</strong>
+              <span><Clock3 size={13} /> {t("LAST LAUNCH")}</span>
+              <strong>{lastLaunch ? formatRelative(lastLaunch.createdAt) : t("never")}</strong>
             </div>
             <div>
-              <span><Server size={13} /> СЕРВЕР</span>
-              <strong>{game.serverName || "не указан"}</strong>
+              <span><Server size={13} /> {t("SERVER")}</span>
+              <strong>{game.serverName || t("not specified")}</strong>
             </div>
           </div>
 
@@ -231,22 +237,22 @@ export function GamePage({
                 <Play size={17} fill="currentColor" />
               )}
               {!game.available
-                ? "Нет доступа"
+                ? t("No access")
                 : downloading
                   ? progress !== null
-                    ? `Скачивание ${Math.round(progress * 100)}%`
-                    : "Скачивание..."
+                    ? t("Downloading {percent}%", { percent: Math.round(progress * 100) })
+                    : t("Downloading...")
                   : !game.installed
                     ? game.downloadUrl
-                      ? "Скачать игру"
-                      : "Не установлена"
+                      ? t("Download game")
+                      : t("Not installed")
                     : status.running
-                      ? "Остановить игру"
-                      : "Запустить игру"}
+                      ? t("Stop game")
+                      : t("Start game")}
             </button>
             <button className="btn btn-ghost" onClick={() => void openFolder()}>
               <FolderOpen size={16} />
-              Папка игры
+              {t("Game folder")}
             </button>
           </div>
           {downloading && progress !== null && (
@@ -255,7 +261,9 @@ export function GamePage({
             </div>
           )}
           {status.running && status.pid && (
-            <span className="game-pid">PID {status.pid} · отслеживается лаунчером</span>
+            <span className="game-pid">
+              PID {status.pid} · {t("tracked by the launcher")}
+            </span>
           )}
         </div>
       </section>
@@ -264,7 +272,7 @@ export function GamePage({
         <section className="game-media">
           {game.screenshots.length > 0 && (
             <div className="game-media-block">
-              <span className="card-kicker">СКРИНШОТЫ</span>
+              <span className="card-kicker">{t("SCREENSHOTS")}</span>
               <div className="media-grid player-media">
                 {game.screenshots.map((shot, index) => (
                   <button
@@ -273,7 +281,7 @@ export function GamePage({
                     className="media-thumb"
                     onClick={() => setLightbox(shot)}
                   >
-                    <img src={shot} alt={`Скриншот ${index + 1}`} />
+                    <img src={shot} alt={t("Screenshot {number}", { number: index + 1 })} />
                   </button>
                 ))}
               </div>
@@ -281,7 +289,7 @@ export function GamePage({
           )}
           {game.trailerUrl && (
             <div className="game-media-block">
-              <span className="card-kicker">ТРЕЙЛЕР</span>
+              <span className="card-kicker">{t("TRAILER")}</span>
               {/\.(mp4|webm)(\?|$)/i.test(game.trailerUrl) ? (
                 <video
                   className="game-trailer"
@@ -296,7 +304,7 @@ export function GamePage({
                   onClick={() => void api.openUrl(game.trailerUrl)}
                 >
                   <Play size={14} fill="currentColor" />
-                  Смотреть трейлер
+                  {t("Watch trailer")}
                 </button>
               )}
             </div>
@@ -312,7 +320,7 @@ export function GamePage({
 
       {lightbox && (
         <div className="media-lightbox" onClick={() => setLightbox(null)}>
-          <img src={lightbox} alt="Скриншот игры" />
+          <img src={lightbox} alt={t("Game screenshot")} />
         </div>
       )}
     </div>

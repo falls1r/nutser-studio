@@ -35,7 +35,7 @@ tar --exclude=./node_modules --exclude=./src-tauri/target --exclude=./dist -cf -
 cd "$BUILD_DIR"
 npm ci
 
-# Сначала deb (надёжно), потом AppImage (может требовать FUSE).
+# Build deb first (reliable), then AppImage (may require FUSE).
 npm run tauri build -- --bundles deb
 npm run tauri build -- --bundles appimage || true
 

@@ -3,9 +3,9 @@ export type DatabaseKind = "sqlite" | "postgres" | "mysql";
 
 export interface DatabaseConfig {
   kind: DatabaseKind;
-  /** Путь к файлу SQLite. Пусто = портативная data/nutser.db. */
+  /** Path to the SQLite file. Empty = portable data/nutser.db. */
   sqlitePath: string;
-  /** Строка подключения PostgreSQL или MySQL/MariaDB. */
+  /** PostgreSQL or MySQL/MariaDB connection string. */
   url: string;
 }
 
@@ -58,9 +58,9 @@ export interface LauncherProfile {
   auth: AuthConfig;
   games: GameEntry[];
   logoDataUrl: string;
-  /** Доступна ли игрокам двухфакторная защита. */
+  /** Whether two-factor authentication is available to players. */
   twoFactor: boolean;
-  /** Доступно ли игрокам подтверждение e-mail. */
+  /** Whether e-mail confirmation is available to players. */
   emailConfirmation: boolean;
 }
 

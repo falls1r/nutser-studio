@@ -20,8 +20,8 @@ interface IntegrationGuideProps {
 type GuideTab = "overview" | "sql" | "csharp" | "node";
 
 const tabs: Array<{ id: GuideTab; label: string; icon: typeof Database }> = [
-  { id: "overview", label: "Как это работает", icon: Gamepad2 },
-  { id: "sql", label: "SQL (админ)", icon: Database },
+  { id: "overview", label: "How it works", icon: Gamepad2 },
+  { id: "sql", label: "SQL (admin)", icon: Database },
   { id: "csharp", label: "C# / Unity", icon: Server },
   { id: "node", label: "Node.js", icon: KeyRound },
 ];
@@ -54,7 +54,7 @@ export function IntegrationGuide({ open, database, onClose }: IntegrationGuidePr
 
   const sql = useMemo(() => {
     if (database.kind === "postgres") {
-      return `-- PostgreSQL: время хранится как unix-секунды (BIGINT)
+      return `-- PostgreSQL: time is stored as Unix seconds (BIGINT)
 SELECT u.id, u.username, u.display_name, u.email_verified
 FROM sessions s
 JOIN users u ON u.id = s.user_id
@@ -62,10 +62,10 @@ WHERE s.token_hash = $1
   AND s.expires_at > $2
 LIMIT 1;
 
--- $1 = sha256(hex) от токена, $2 = текущее время в секундах`;
+-- $1 = sha256(hex) of the token, $2 = current time in seconds`;
     }
     if (database.kind === "mysql") {
-      return `-- MySQL / MariaDB: время хранится как unix-секунды (BIGINT)
+      return `-- MySQL / MariaDB: time is stored as Unix seconds (BIGINT)
 SELECT u.id, u.username, u.display_name, u.email_verified
 FROM sessions s
 JOIN users u ON u.id = s.user_id
@@ -73,9 +73,9 @@ WHERE s.token_hash = ?
   AND s.expires_at > ?
 LIMIT 1;
 
--- ? = sha256(hex) от токена и текущее время в секундах`;
+-- ? = sha256(hex) of the token and current time in seconds`;
     }
-    return `-- SQLite: время хранится как unix-секунды (INTEGER)
+    return `-- SQLite: time is stored as Unix seconds (INTEGER)
 SELECT u.id, u.username, u.display_name, u.email_verified
 FROM sessions s
 JOIN users u ON u.id = s.user_id
@@ -83,7 +83,7 @@ WHERE s.token_hash = ?
   AND s.expires_at > ?
 LIMIT 1;
 
--- ? = sha256(hex) от токена и текущее время в секундах`;
+-- ? = sha256(hex) of the token and current time in seconds`;
   }, [database.kind]);
 
   const csharp = `using System.Net.Http;
@@ -101,7 +101,7 @@ client.DefaultRequestHeaders.Authorization = new("Bearer", token);
 using var response = await client.GetAsync("/v1/session");
 if (!response.IsSuccessStatusCode)
 {
-    // Сессия недействительна — не пускаем в игру.
+    // The session is invalid — do not start the game.
     return;
 }
 
@@ -109,12 +109,12 @@ using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 var user = doc.RootElement;
 long userId = user.GetProperty("id").GetInt64();
 string username = user.GetProperty("username").GetString() ?? "";
-// Дальше загружаем персонажа/инвентарь по userId.`;
+// Next, load the character/inventory by userId.`;
 
   const node = `const api = process.env.NUTSER_API_URL;
 const key = process.env.NUTSER_API_KEY;
 const token = process.env.NUTSER_SESSION;
-if (!api || !key || !token) throw new Error("Запустите игру через лаунчер Nutser");
+if (!api || !key || !token) throw new Error("Start the game through the Nutser launcher");
 
 const response = await fetch(\`\${api}/v1/session\`, {
   headers: {
@@ -123,7 +123,7 @@ const response = await fetch(\`\${api}/v1/session\`, {
   },
 });
 
-if (!response.ok) throw new Error("Сессия недействительна");
+if (!response.ok) throw new Error("Session is invalid");
 const user = await response.json();
 // { id, username, displayName, emailVerified, expiresAt, game }`;
 
@@ -138,7 +138,7 @@ const user = await response.json();
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      // Буфер обмена может быть недоступен в предпросмотре.
+      // The clipboard may be unavailable in preview mode.
     }
   };
 
@@ -149,11 +149,11 @@ const user = await response.json();
           <div className="guide-title">
             <span className="guide-icon"><ShieldCheck size={19} /></span>
             <div>
-              <span className="eyebrow">ИНТЕГРАЦИЯ АККАУНТОВ</span>
-              <h2>Как подключить игру к аккаунтам Nutser</h2>
+              <span className="eyebrow">ACCOUNT INTEGRATION</span>
+              <h2>How to connect your game to Nutser accounts</h2>
             </div>
           </div>
-          <button className="guide-close" onClick={onClose} aria-label="Закрыть">
+          <button className="guide-close" onClick={onClose} aria-label="Close">
             <X size={17} />
           </button>
         </header>
@@ -177,54 +177,53 @@ const user = await response.json();
           {tab === "overview" && (
             <div className="guide-overview">
               <p>
-                Лаунчер проверяет аккаунт и запускает игру с одноразовым токеном.
-                Игра обращается к локальному API лаунчера по адресу{" "}
-                <code>NUTSER_API_URL</code> — строка подключения к базе игре не
-                передаётся. В онлайн-режиме аккаунты и сессии хранит сервер
-                Nutser Auth. 2FA и подтверждение e-mail необязательны; статус
-                адреса возвращается в поле <code>emailVerified</code>.
+                The launcher verifies the account and starts the game with a one-time
+                token. The game calls the launcher's local API at{" "}
+                <code>NUTSER_API_URL</code> — the database connection string is never
+                passed to the game. In online mode, accounts and sessions are stored by
+                the Nutser Auth server. 2FA and e-mail confirmation are optional; the
+                address status is returned in the <code>emailVerified</code> field.
               </p>
 
               <div className="guide-dbline">
                 <Database size={14} />
-                <span>Сервер аккаунтов</span>
+                <span>Account storage</span>
                 <strong>{dbLabel(database.kind)}</strong>
               </div>
 
               <div className="guide-steps">
                 <div>
                   <span>01</span>
-                  <p>Игра читает <code>NUTSER_API_URL</code>, ключ и токен сессии.</p>
+                  <p>The game reads <code>NUTSER_API_URL</code>, the key, and the session token.</p>
                 </div>
                 <div>
                   <span>02</span>
-                  <p>Запрашивает <code>GET /v1/session</code> с заголовками ключа и токена.</p>
+                  <p>It requests <code>GET /v1/session</code> with the key and token headers.</p>
                 </div>
                 <div>
                   <span>03</span>
-                  <p>Получает id, ник, имя и статус e-mail игрока из JSON.</p>
+                  <p>It receives the player's id, username, display name, and e-mail status from JSON.</p>
                 </div>
               </div>
 
               <div className="guide-env">
-                <span className="guide-env-title">Переменные окружения</span>
-                <code>NUTSER_API_URL — адрес локального API лаунчера</code>
-                <code>NUTSER_API_KEY — одноразовый ключ доступа к API</code>
-                <code>NUTSER_SESSION — токен текущей сессии</code>
-                <code>NUTSER_USER / NUTSER_USER_ID — ник и id игрока</code>
-                <code>NUTSER_GAME_SERVER — адрес сервера игры</code>
-                <code>NUTSER_GAME_SERVER_NAME — имя сервера (RU1)</code>
-                <code>NUTSER_AUTH_URL — публичный Auth API (онлайн)</code>
+                <span className="guide-env-title">Environment variables</span>
+                <code>NUTSER_API_URL — local launcher API address</code>
+                <code>NUTSER_API_KEY — one-time API access key</code>
+                <code>NUTSER_SESSION — current session token</code>
+                <code>NUTSER_USER / NUTSER_USER_ID — player username and id</code>
+                <code>NUTSER_GAME_SERVER — game server address</code>
+                <code>NUTSER_GAME_SERVER_NAME — server name (RU1)</code>
+                <code>NUTSER_AUTH_URL — public Auth API (online)</code>
               </div>
 
               <div className="guide-warning">
                 <ShieldCheck size={15} />
                 <span>
-                  Проверяйте <code>/v1/session</code> при старте игры и
-                  завершайте работу при ошибке. Не передавайте игре пароль от
-                  базы и не вшивайте строку подключения в клиент. Для
-                  административных задач используйте отдельного пользователя
-                  СУБД с минимальными правами.
+                  Verify <code>/v1/session</code> at game start and exit on failure.
+                  Never pass the database password to the game and never embed the
+                  connection string in the client. Use a dedicated database user with
+                  minimal privileges for administrative tasks.
                 </span>
               </div>
             </div>
@@ -233,15 +232,15 @@ const user = await response.json();
           {tab === "sql" && (
             <div className="guide-code-wrap">
               <div className="guide-code-head">
-                <span>Прямой SQL · только для администратора</span>
-                <button onClick={() => void copy()} aria-label="Скопировать SQL">
+                <span>Direct SQL · administrator only</span>
+                <button onClick={() => void copy()} aria-label="Copy SQL">
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? "Скопировано" : "Копировать"}
+                  {copied ? "Copied" : "Copy"}
                 </button>
               </div>
               <pre className="guide-code"><code>{sql}</code></pre>
               <div className="guide-note">
-                <span>Таблицы создаёт лаунчер Nutser при первом запуске. Прямой SQL нужен только администратору — игра работает через локальный API.</span>
+                <span>Tables are created by the Nutser launcher on first run. Direct SQL is only for administrators — the game works through the local API.</span>
                 <span><code>users</code> · <code>sessions</code> · <code>activity</code> · <code>game_profiles</code> · <code>email_verifications</code></span>
               </div>
             </div>
@@ -251,17 +250,17 @@ const user = await response.json();
             <div className="guide-code-wrap">
               <div className="guide-code-head">
                 <span>{tab === "csharp" ? "Unity / .NET" : "Node.js"}</span>
-                <button onClick={() => void copy()} aria-label="Скопировать код">
+                <button onClick={() => void copy()} aria-label="Copy code">
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? "Скопировано" : "Копировать"}
+                  {copied ? "Copied" : "Copy"}
                 </button>
               </div>
               <pre className="guide-code"><code>{activeCode}</code></pre>
               <div className="guide-note">
                 <span>
                   {tab === "csharp"
-                    ? "API доступен только с этого компьютера. Ответ содержит id, username, displayName и emailVerified."
-                    : "API работает на 127.0.0.1 и требует заголовки X-Nutser-Key и Authorization."}
+                    ? "The API is available only from this computer. The response contains id, username, displayName, and emailVerified."
+                    : "The API runs on 127.0.0.1 and requires the X-Nutser-Key and Authorization headers."}
                 </span>
               </div>
             </div>
@@ -269,9 +268,9 @@ const user = await response.json();
         </div>
 
         <footer className="guide-foot">
-          <span>Подробная инструкция также лежит в README.md проекта.</span>
+          <span>Detailed instructions are also available in the project README.md.</span>
           <button className="btn btn-secondary btn-compact" onClick={onClose}>
-            Понятно
+            Got it
           </button>
         </footer>
       </div>

@@ -80,7 +80,7 @@ const profile = {
       server: "127.0.0.1:27010",
       serverName: "RU1",
       description:
-        "### Добро пожаловать в Nutser Game's\n\nТактический шутер в неоновом городе.\n\n- Режимы: **штурм** и `сопровождение`\n- Рейтинг и сезонные награды\n\n> Играйте командой и слушайте напарников.",
+        "### Welcome to Nutser Game's\n\nA tactical shooter in a neon city.\n\n- Modes: **assault** and `escort`\n- Ranking and seasonal rewards\n\n> Play as a team and listen to your squadmates.",
       downloadUrl: "",
       installed: true,
       screenshots: [
@@ -99,7 +99,7 @@ const profile = {
       workingDir: "C:\\Games\\Triad Ops",
       server: "127.0.0.1:27010",
       serverName: "RU1",
-      description: "### Triad Ops\n\nДополнительная игра лаунчера.",
+      description: "### Triad Ops\n\nAn additional game available in the launcher.",
       downloadUrl: "",
       installed: true,
       screenshots: [],
@@ -183,7 +183,7 @@ function makeSession(user: MockUser): Session {
 
 function requireSession(): Session {
   const session = loadSession();
-  if (!session) throw new NutserError("Сессия истекла. Войдите снова.", "unauthorized");
+  if (!session) throw new NutserError("The session has expired. Sign in again.", "unauthorized");
   return session;
 }
 
@@ -243,36 +243,36 @@ function activities(): Activity[] {
     {
       id: 5,
       kind: "game",
-      title: gameRunning ? "Игра запущена" : "Сессия завершена",
-      detail: gameRunning ? "Nutser Game's · PID 4820" : "Nutser Game's · 1 ч 42 мин",
+      title: gameRunning ? "Game launched" : "Session ended",
+      detail: gameRunning ? "Nutser Game's · PID 4820" : "Nutser Game's · 1 h 42 min",
       createdAt: base - 600,
     },
     {
       id: 4,
       kind: "security",
-      title: "Вход подтверждён",
+      title: "Sign-in confirmed",
       detail: "Google Authenticator · Windows",
       createdAt: base - 4200,
     },
     {
       id: 3,
       kind: "game_launch",
-      title: "Запуск игры",
-      detail: "Nutser Game's · 2 ч 15 мин",
+      title: "Game launch",
+      detail: "Nutser Game's · 2 h 15 min",
       createdAt: base - 7800,
     },
     {
       id: 2,
       kind: "account",
-      title: "Профиль обновлён",
-      detail: "Изменения сохранены",
+      title: "Profile updated",
+      detail: "Changes saved",
       createdAt: base - 86400,
     },
     {
       id: 1,
       kind: "security",
-      title: "Двухфакторная защита активна",
-      detail: "Google Authenticator подключён",
+      title: "Two-factor authentication is active",
+      detail: "Google Authenticator connected",
       createdAt: base - 172800,
     },
   ];
@@ -303,7 +303,7 @@ function testDatabaseInfo(config: DatabaseConfig): DatabaseInfo {
         : "SQLite";
   const path =
     config.kind === "sqlite"
-      ? config.sqlitePath.trim() || "data/nutser.db (портативная)"
+      ? config.sqlitePath.trim() || "data/nutser.db (portable)"
       : redactUrl(config.url.trim());
   return {
     backend,
@@ -387,7 +387,7 @@ export async function mockCommand(
         const config = args.config as DatabaseConfig;
         await delay(650);
         if (config.kind !== "sqlite" && !config.url.trim()) {
-          throw new NutserError("Укажите строку подключения к базе данных.", "validation_error");
+          throw new NutserError("Enter the database connection string.", "validation_error");
         }
         return testDatabaseInfo(config);
       }
@@ -395,9 +395,9 @@ export async function mockCommand(
         const url = String(args.url ?? "");
         await delay(600);
         if (!url.startsWith("http://") && !url.startsWith("https://")) {
-          throw new NutserError("Укажите HTTPS-адрес сервера аккаунтов.", "validation_error");
+          throw new NutserError("Enter the HTTPS address of the account server.", "validation_error");
         }
-        return "Сервер аккаунтов доступен";
+        return "Account server is reachable";
       }
       case "pick_output_directory":
       case "pick_directory":
@@ -449,14 +449,14 @@ export async function mockCommand(
           gameName: payload.gameName,
           database:
             payload.auth?.mode === "server"
-              ? "онлайн-сервер"
+              ? "online server"
               : payload.database.kind === "sqlite"
-                ? payload.database.sqlitePath.trim() || "data/nutser.db (портативная)"
+                ? payload.database.sqlitePath.trim() || "data/nutser.db (portable)"
                 : redactUrl(payload.database.url.trim()),
           auth:
             payload.auth?.mode === "server"
-              ? `Сервер: ${payload.auth.serverUrl}`
-              : "Локальные аккаунты",
+              ? `Server: ${payload.auth.serverUrl}`
+              : "Local accounts",
           devBuild: false,
         } satisfies BuildResult;
       }
@@ -467,7 +467,7 @@ export async function mockCommand(
       case "save_installers":
         return null;
       default:
-        throw new NutserError("Это действие доступно только в готовом лаунчере.", "studio_mode");
+        throw new NutserError("This action is only available in the built launcher.", "studio_mode");
     }
   }
 
@@ -507,10 +507,10 @@ export async function mockCommand(
       const payload = requirePayload<{ username: string; email: string; password: string }>(args);
       const users = loadUsers();
       if (users.some((user) => user.username.toLowerCase() === payload.username.toLowerCase())) {
-        throw new NutserError("Этот никнейм уже занят.", "conflict");
+        throw new NutserError("This username is already taken.", "conflict");
       }
       if (users.some((user) => user.email.toLowerCase() === payload.email.toLowerCase())) {
-        throw new NutserError("Аккаунт с таким e-mail уже существует.", "conflict");
+        throw new NutserError("An account with this e-mail already exists.", "conflict");
       }
       const created: MockUser = {
         id: Math.max(...users.map((user) => user.id)) + 1,
@@ -541,7 +541,7 @@ export async function mockCommand(
           user.password === payload.password,
       );
       if (!found) {
-        throw new NutserError("Неверный логин или пароль.", "invalid_credentials");
+        throw new NutserError("Incorrect username or password.", "invalid_credentials");
       }
       if (!found.totpEnabled) {
         const users = loadUsers().map((user) =>
@@ -566,10 +566,10 @@ export async function mockCommand(
     case "verify_totp": {
       const payload = requirePayload<{ challenge: string; code: string; remember: boolean }>(args);
       if (!pendingUser || payload.challenge !== pendingChallenge) {
-        throw new NutserError("Код устарел. Начните вход заново.", "challenge_expired");
+        throw new NutserError("The code has expired. Start signing in again.", "challenge_expired");
       }
       if (!/^\d{6}$/.test(payload.code.replace(/\s/g, ""))) {
-        throw new NutserError("Неверный код. Осталось попыток: 4.", "invalid_code");
+        throw new NutserError("Invalid code. Attempts remaining: 4.", "invalid_code");
       }
       const users = loadUsers().map((user) =>
         user.id === pendingUser?.id ? { ...user, totpEnabled: true, lastLoginAt: now() } : user,
@@ -592,17 +592,17 @@ export async function mockCommand(
       const session = requireSession();
       const payload = requirePayload<{ challenge: string; code: string }>(args);
       if (payload.challenge !== pendingTotpChallenge) {
-        throw new NutserError("Сессия настройки устарела. Начните заново.", "challenge_expired");
+        throw new NutserError("The setup session has expired. Start again.", "challenge_expired");
       }
       if (!/^\d{6}$/.test(payload.code.replace(/\s/g, ""))) {
-        throw new NutserError("Введите 6-значный код из приложения.", "invalid_code");
+        throw new NutserError("Enter the 6-digit code from the app.", "invalid_code");
       }
       const users = loadUsers().map((user) =>
         user.id === session.user.id ? { ...user, totpEnabled: true } : user,
       );
       saveUsers(users);
       const updated = users.find((user) => user.id === session.user.id);
-      if (!updated) throw new NutserError("Аккаунт не найден.", "not_found");
+      if (!updated) throw new NutserError("Account not found.", "not_found");
       const next = { ...session, user: publicUser(updated) };
       saveSession(next);
       return next.user;
@@ -614,7 +614,7 @@ export async function mockCommand(
       const users = loadUsers();
       const current = users.find((user) => user.id === session.user.id);
       if (!current || current.password !== payload.password) {
-        throw new NutserError("Пароль указан неверно.", "invalid_password");
+        throw new NutserError("Incorrect password.", "invalid_password");
       }
       saveUsers(
         users.map((user) =>
@@ -622,7 +622,7 @@ export async function mockCommand(
         ),
       );
       const updated = loadUsers().find((user) => user.id === session.user.id);
-      if (!updated) throw new NutserError("Аккаунт не найден.", "not_found");
+      if (!updated) throw new NutserError("Account not found.", "not_found");
       const next = { ...session, user: publicUser(updated) };
       saveSession(next);
       return next.user;
@@ -631,7 +631,7 @@ export async function mockCommand(
     case "start_email_verification": {
       const session = requireSession();
       if (session.user.emailVerified) {
-        throw new NutserError("Этот e-mail уже подтверждён.", "email_already_verified");
+        throw new NutserError("This e-mail is already confirmed.", "email_already_verified");
       }
       await delay(500);
       emailCodeRequested = true;
@@ -646,10 +646,10 @@ export async function mockCommand(
       const session = requireSession();
       const payload = requirePayload<{ code: string }>(args);
       if (!emailCodeRequested) {
-        throw new NutserError("Код не запрошен. Нажмите «Подтвердить e-mail».", "email_code_missing");
+        throw new NutserError("No code has been requested. Click “Confirm e-mail”.", "email_code_missing");
       }
       if (!/^\d{6}$/.test(payload.code.replace(/\s/g, ""))) {
-        throw new NutserError("Неверный код. Осталось попыток: 4.", "invalid_code");
+        throw new NutserError("Invalid code. Attempts remaining: 4.", "invalid_code");
       }
       const users = loadUsers().map((user) =>
         user.id === session.user.id
@@ -659,7 +659,7 @@ export async function mockCommand(
       saveUsers(users);
       emailCodeRequested = false;
       const updated = users.find((user) => user.id === session.user.id);
-      if (!updated) throw new NutserError("Аккаунт не найден.", "not_found");
+      if (!updated) throw new NutserError("Account not found.", "not_found");
       const next = { ...session, user: publicUser(updated) };
       saveSession(next);
       return next.user;
@@ -678,12 +678,12 @@ export async function mockCommand(
     case "launch_game": {
       requireSession();
       const gameId = String(args.gameId ?? "");
-      if (!gameId) throw new NutserError("Игра не выбрана.", "validation_error");
+      if (!gameId) throw new NutserError("No game selected.", "validation_error");
       const game = profile.games.find((entry) => entry.id === gameId);
-      if (!game) throw new NutserError("Игра не найдена.", "not_found");
+      if (!game) throw new NutserError("Game not found.", "not_found");
       if (game.serverAccess && !game.available) {
         throw new NutserError(
-          "Нет доступа к этой игре. Получите доступ у администратора.",
+          "No access to this game. Ask the administrator for access.",
           "game_access_denied",
         );
       }
@@ -737,7 +737,7 @@ export async function mockCommand(
       );
       saveUsers(users);
       const updated = users.find((user) => user.id === session.user.id);
-      if (!updated) throw new NutserError("Аккаунт не найден.", "not_found");
+      if (!updated) throw new NutserError("Account not found.", "not_found");
       const next = { ...session, user: publicUser(updated) };
       saveSession(next);
       return next.user;
@@ -749,10 +749,10 @@ export async function mockCommand(
       const users = loadUsers();
       const current = users.find((user) => user.id === session.user.id);
       if (!current || current.password !== payload.currentPassword) {
-        throw new NutserError("Текущий пароль указан неверно.", "invalid_password");
+        throw new NutserError("The current password is incorrect.", "invalid_password");
       }
       if (payload.newPassword.length < 8) {
-        throw new NutserError("Пароль должен содержать минимум 8 символов.", "validation_error");
+        throw new NutserError("The password must be at least 8 characters long.", "validation_error");
       }
       saveUsers(
         users.map((user) =>
@@ -763,6 +763,6 @@ export async function mockCommand(
     }
 
     default:
-      throw new NutserError("Команда недоступна в режиме предпросмотра.", "preview");
+      throw new NutserError("This command is not available in preview mode.", "preview");
   }
 }

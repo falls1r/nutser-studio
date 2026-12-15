@@ -165,7 +165,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
         setTargets(list.filter((platform) => platform.available).map((platform) => platform.id));
       })
       .catch(() => {
-        // Если конструктор запущен в dev-сборке, список может быть недоступен.
+        // In a dev build of the builder, the platform list may be unavailable.
       })
       .finally(() => {
         if (!cancelled) setPlatformsBusy(false);
@@ -175,7 +175,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
     };
   }, []);
 
-  const previewName = form.launcherName.trim() || "Лаунчер игр";
+  const previewName = form.launcherName.trim() || "Game Launcher";
   const databaseReady =
     database.kind === "sqlite" || database.url.trim().length > 0;
   const serverMode = auth.mode === "server";
@@ -277,7 +277,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
         setError(null);
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось выбрать логотип.");
+      setError(caught instanceof Error ? caught.message : "Could not select the logo.");
     }
   };
 
@@ -298,7 +298,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
       setError(null);
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "Не удалось выбрать скриншоты.",
+        caught instanceof Error ? caught.message : "Could not select screenshots.",
       );
     }
   };
@@ -338,14 +338,14 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
       );
       setError(null);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось выбрать файл.");
+      setError(caught instanceof Error ? caught.message : "Could not select the file.");
     }
   };
 
   const chooseFolder = async (field: "workingDir" | "outputDir", index = 0) => {
     try {
       const picked = await api.pickDirectory(
-        field === "outputDir" ? "Куда сохранить лаунчер?" : "Рабочая папка игры",
+        field === "outputDir" ? "Where should the launcher be saved?" : "Game working folder",
       );
       if (!picked) return;
       if (field === "outputDir") {
@@ -354,7 +354,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
         updateGame(index, { workingDir: picked });
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось выбрать папку.");
+      setError(caught instanceof Error ? caught.message : "Could not select the folder.");
     }
   };
 
@@ -363,24 +363,24 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
       const picked = await api.pickDatabaseFile();
       if (picked) updateDatabase({ sqlitePath: picked });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось выбрать базу.");
+      setError(caught instanceof Error ? caught.message : "Could not select the database.");
     }
   };
 
   const testConnection = async () => {
     if (testing) return;
     setTesting(true);
-    setTestState({ status: "loading", message: "Проверяем подключение..." });
+    setTestState({ status: "loading", message: "Checking connection..." });
     try {
       const info: DatabaseInfo = await api.testDatabase(database);
       setTestState({
         status: "ok",
-        message: `${info.backend} ${info.engineVersion} · подключение установлено`,
+        message: `${info.backend} ${info.engineVersion} · connection established`,
       });
     } catch (caught) {
       setTestState({
         status: "error",
-        message: caught instanceof Error ? caught.message : "Не удалось подключиться.",
+        message: caught instanceof Error ? caught.message : "Could not connect.",
       });
     } finally {
       setTesting(false);
@@ -390,14 +390,14 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
   const testAuth = async () => {
     if (testingApi) return;
     setTestingApi(true);
-    setApiTestState({ status: "loading", message: "Проверяем API..." });
+    setApiTestState({ status: "loading", message: "Checking API..." });
     try {
       const message = await api.testAuthApi(auth.serverUrl.trim());
       setApiTestState({ status: "ok", message });
     } catch (caught) {
       setApiTestState({
         status: "error",
-        message: caught instanceof Error ? caught.message : "Сервер не отвечает.",
+        message: caught instanceof Error ? caught.message : "The server is not responding.",
       });
     } finally {
       setTestingApi(false);
@@ -408,14 +408,14 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
     event.preventDefault();
     setError(null);
     if (targets.length === 0) {
-      setError("Выберите хотя бы одну платформу для сборки.");
+      setError("Select at least one platform to build.");
       return;
     }
     if (!canBuild || (!serverMode && !databaseReady)) {
       setError(
         serverMode
-          ? "Заполните игры, папку сохранения и адрес сервера."
-          : "Заполните игры, папку сохранения и базу данных.",
+          ? "Fill in the games, output folder, and server address."
+          : "Fill in the games, output folder, and database.",
       );
       return;
     }
@@ -452,9 +452,9 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
         targets,
       });
       setResult(built);
-      toast.push("success", "Лаунчер собран", `${built.launcherName || built.gameName} готов к запуску.`);
+      toast.push("success", "Launcher built", `${built.launcherName || built.gameName} is ready to launch.`);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Не удалось собрать лаунчер.");
+      setError(caught instanceof Error ? caught.message : "Could not build the launcher.");
     } finally {
       setBusy(false);
     }
@@ -489,11 +489,11 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
     try {
       const saved = await api.saveRuntime(platformId);
       if (saved) {
-        toast.push("success", "Компонент сохранён", saved);
+        toast.push("success", "Component saved", saved);
       }
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "Не удалось сохранить компонент.",
+        caught instanceof Error ? caught.message : "Could not save the component.",
       );
     }
   };
@@ -507,11 +507,11 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
     try {
       const saved = await api.saveInstallers(installers);
       if (saved) {
-        toast.push("success", "Установщики сохранены", saved);
+        toast.push("success", "Installers saved", saved);
       }
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "Не удалось сохранить установщики.",
+        caught instanceof Error ? caught.message : "Could not save the installers.",
       );
     }
   };
@@ -526,17 +526,17 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
           <div className="studio-rail-steps">
             <div className="studio-rail-step active">
               <span>01</span>
-              <small>ИГРА</small>
+              <small>GAME</small>
             </div>
             <i />
             <div className="studio-rail-step">
               <span>02</span>
-              <small>АККАУНТЫ</small>
+              <small>ACCOUNTS</small>
             </div>
             <i />
             <div className="studio-rail-step">
               <span>03</span>
-              <small>КЛИЕНТ</small>
+              <small>CLIENT</small>
             </div>
           </div>
           <div className="studio-rail-foot">
@@ -555,7 +555,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
             <div className="studio-topbar-right">
               <button className="studio-guide-btn" onClick={() => setGuideOpen(true)}>
                 <Code2 size={13} />
-                Интеграция
+                Integration
               </button>
               <span className="system-pill">
                 <span className="status-dot" />
@@ -569,47 +569,47 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
             <section className="studio-hero">
               <span className="eyebrow line-eyebrow">LAUNCHER BUILDER / 01</span>
               <h1>
-                Собери свой
+                Build your own
                 <br />
-                <em>лаунчер.</em>
+                <em>launcher.</em>
               </h1>
               <p className="studio-lead">
-                Подключите игру один раз. Nutser создаст отдельный клиент
-                с регистрацией и аккаунтами на сервере. 2FA и подтверждение
-                e-mail включаются по желанию при сборке.
+                Connect your game once. Nutser creates a dedicated client
+                with registration and server-side accounts. 2FA and e-mail
+                confirmation can be enabled optionally when building.
               </p>
 
               <div className="studio-steps">
                 <div className="studio-step">
                   <span className="studio-step-num">01</span>
                   <div>
-                    <strong>Подключите игру</strong>
-                    <p>Исполняемый файл, имя и параметры запуска.</p>
+                    <strong>Connect your game</strong>
+                    <p>Executable, name, and launch arguments.</p>
                   </div>
                   <Check size={15} />
                 </div>
                 <div className="studio-step">
                   <span className="studio-step-num">02</span>
                   <div>
-                    <strong>Подключите сервер</strong>
-                    <p>Онлайн-аккаунты через Nutser Auth API.</p>
+                    <strong>Connect the server</strong>
+                    <p>Online accounts via the Nutser Auth API.</p>
                   </div>
                   <Check size={15} />
                 </div>
                 <div className="studio-step">
                   <span className="studio-step-num">03</span>
                   <div>
-                    <strong>Раздайте игрокам</strong>
-                    <p>Регистрация, вход, 2FA и e-mail — по желанию.</p>
+                    <strong>Share with players</strong>
+                    <p>Registration, sign-in, 2FA, and e-mail — all optional.</p>
                   </div>
                   <Sparkles size={15} />
                 </div>
               </div>
 
               <div className="studio-badges">
-                <span><ShieldCheck size={14} /> 2FA по желанию</span>
-                <span><Server size={14} /> Аккаунты на сервере</span>
-                <span><PackageCheck size={14} /> Без базы на ПК</span>
+                <span><ShieldCheck size={14} /> 2FA optional</span>
+                <span><Server size={14} /> Server-side accounts</span>
+                <span><PackageCheck size={14} /> No local database</span>
               </div>
             </section>
 
@@ -618,8 +618,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                 <>
                   <div className="builder-head">
                     <div>
-                      <span className="eyebrow">НОВЫЙ ПРОЕКТ</span>
-                      <h2>Лаунчер игр</h2>
+                      <span className="eyebrow">NEW PROJECT</span>
+                      <h2>Game Launcher</h2>
                     </div>
                     <span className="live-badge">
                       <span className="status-dot" />
@@ -634,18 +634,18 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                       <span className="art-mark"><LogoMark size={26} src={logoDataUrl} /></span>
                     </div>
                     <div className="builder-preview-copy">
-                      <small>ПРЕДПРОСМОТР КЛИЕНТА</small>
+                      <small>CLIENT PREVIEW</small>
                       <strong>{previewName}</strong>
-                      <span>Регистрация · 2FA · E-mail</span>
+                      <span>Registration · 2FA · E-mail</span>
                     </div>
                   </div>
 
                   <div className="db-picker logo-picker">
                     <div className="db-picker-head">
                       <div className="logo-picker-copy">
-                        <span className="field-label">Логотип лаунчера</span>
+                        <span className="field-label">Launcher logo</span>
                         <small>
-                          Заменяет стандартный логотип в собранном клиенте
+                          Replaces the default logo in the built client
                         </small>
                       </div>
                       <LogoMark size={44} src={logoDataUrl} />
@@ -657,7 +657,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         onClick={() => void pickLogo()}
                       >
                         <FolderOpen size={14} />
-                        Выбрать логотип
+                        Choose logo
                       </button>
                       {logoDataUrl && (
                         <button
@@ -665,7 +665,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           className="db-guide-link"
                           onClick={() => setLogoDataUrl("")}
                         >
-                          Сбросить
+                          Reset
                         </button>
                       )}
                     </div>
@@ -676,17 +676,17 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                       <div className="dev-warning">
                         <AlertCircle size={15} />
                         <span>
-                          Это dev-версия Studio. Сборка лаунчеров отключена:
-                          готовый клиент будет пытаться открыть localhost и
-                          покажет «can't reach this page». Запустите
-                          <code>npm run tauri build</code> и откройте
-                          установленное приложение Nutser Studio.
+                          This is a dev version of Studio. Launcher builds are disabled:
+                          the built client would try to open localhost and
+                          show “can't reach this page”. Run
+                          <code>npm run tauri build</code> and open
+                          the installed Nutser Studio application.
                         </span>
                       </div>
                     )}
                     <div className="launcher-name-field">
                       <label className="field">
-                        <span className="field-label">Название лаунчера</span>
+                        <span className="field-label">Launcher name</span>
                         <div className="field-control plain">
                           <AppWindow size={16} />
                           <input
@@ -703,7 +703,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           </span>
                         </div>
                         <small className="field-hint">
-                          Имя готового клиента, папки и exe. Игры добавляются ниже.
+                          Name of the finished client, folder, and exe. Games are added below.
                         </small>
                       </label>
                     </div>
@@ -714,12 +714,12 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           <div className="db-picker-head">
                             <div>
                               <span className="field-label">
-                                Игра {index + 1} ·{" "}
+                                Game {index + 1} ·{" "}
                                 {game.role === "main"
-                                  ? "основная"
-                                  : "дополнительная"}
+                                  ? "main"
+                                  : "extra"}
                               </span>
-                              <small>{game.name.trim() || "Без названия"}</small>
+                              <small>{game.name.trim() || "Untitled"}</small>
                               <small>
                                 ID: {game.id || gameSlug(game.name)}
                               </small>
@@ -729,7 +729,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                 type="button"
                                 className="field-icon-btn"
                                 onClick={() => removeGame(index)}
-                                aria-label={`Удалить игру ${index + 1}`}
+                                aria-label={`Remove game ${index + 1}`}
                               >
                                 <Trash2 size={15} />
                               </button>
@@ -737,7 +737,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           </div>
 
                           <label className="field">
-                            <span className="field-label">Название игры</span>
+                            <span className="field-label">Game name</span>
                             <div className="field-control plain">
                               <Gamepad2 size={16} />
                               <input
@@ -755,7 +755,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           </label>
 
                           <label className="field">
-                            <span className="field-label">Исполняемый файл</span>
+                            <span className="field-label">Executable</span>
                             <div className="field-control plain">
                               <Terminal size={16} />
                               <input
@@ -773,7 +773,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                 className="field-browse"
                                 onClick={() => void chooseGame(index)}
                               >
-                                Выбрать
+                                Browse
                               </button>
                             </div>
                           </label>
@@ -781,7 +781,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           <div className="field-grid">
                             <label className="field">
                               <span className="field-label">
-                                Рабочая папка <em>необязательно</em>
+                                Working folder <em>optional</em>
                               </span>
                               <div className="field-control plain">
                                 <FolderOpen size={16} />
@@ -792,7 +792,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                       workingDir: event.target.value,
                                     })
                                   }
-                                  placeholder="Папка игры"
+                                  placeholder="Game folder"
                                   spellCheck={false}
                                 />
                                 <button
@@ -801,7 +801,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                   onClick={() =>
                                     void chooseFolder("workingDir", index)
                                   }
-                                  aria-label="Выбрать рабочую папку"
+                                  aria-label="Choose working folder"
                                 >
                                   <FolderOpen size={15} />
                                 </button>
@@ -809,7 +809,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                             </label>
                             <label className="field">
                               <span className="field-label">
-                                Аргументы <em>необязательно</em>
+                                Arguments <em>optional</em>
                               </span>
                               <div className="field-control plain">
                                 <Wand2 size={16} />
@@ -829,7 +829,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
 
                           <label className="field">
                             <span className="field-label">
-                              Название сервера <em>видно игроку</em>
+                              Server name <em>visible to player</em>
                             </span>
                             <div className="field-control plain">
                               <Server size={16} />
@@ -848,7 +848,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
 
                           <label className="field">
                             <span className="field-label">
-                              Адрес сервера <em>скрыт от игрока</em>
+                              Server address <em>hidden from player</em>
                             </span>
                             <div className="field-control plain">
                               <Server size={16} />
@@ -864,14 +864,14 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               />
                             </div>
                             <span className="settings-note">
-                              Передаётся игре как NUTSER_GAME_SERVER. Для Triad
-                              Ops также подставляется TRIAD_MASTER_ADDR.
+                              Passed to the game as NUTSER_GAME_SERVER. For Triad
+                              Ops, TRIAD_MASTER_ADDR is also set.
                             </span>
                           </label>
 
                           <label className="field">
                             <span className="field-label">
-                              Описание игры <em>Markdown</em>
+                              Game description <em>Markdown</em>
                             </span>
                             <textarea
                               className="field-textarea"
@@ -882,13 +882,13 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                 })
                               }
                               rows={5}
-                              placeholder={"### Добро пожаловать\n\nРасскажите об игре, режимах и правилах.\n\n- Поддерживаются списки\n- **жирный** текст и `код`"}
+                              placeholder={"### Welcome\n\nTell players about the game, modes, and rules.\n\n- Lists are supported\n- **bold** text and `code`"}
                             />
                           </label>
 
                           <label className="field">
                             <span className="field-label">
-                              Трейлер <em>ссылка на видео</em>
+                              Trailer <em>video link</em>
                             </span>
                             <div className="field-control plain">
                               <Video size={16} />
@@ -904,13 +904,13 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               />
                             </div>
                             <span className="settings-note">
-                              MP4/WebM откроется в лаунчере, остальные ссылки — в браузере.
+                              MP4/WebM opens in the launcher; other links open in the browser.
                             </span>
                           </label>
 
                           <div className="field">
                             <span className="field-label">
-                              Скриншоты <em>до 8</em>
+                              Screenshots <em>up to 8</em>
                             </span>
                             {game.screenshots.length > 0 && (
                               <div className="media-grid">
@@ -920,7 +920,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                     <button
                                       type="button"
                                       onClick={() => removeScreenshot(index, shotIndex)}
-                                      aria-label="Удалить скриншот"
+                                      aria-label="Remove screenshot"
                                     >
                                       <Trash2 size={12} />
                                     </button>
@@ -935,13 +935,13 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               disabled={game.screenshots.length >= 8}
                             >
                               <ImagePlus size={14} />
-                              Добавить скриншоты
+                              Add screenshots
                             </button>
                           </div>
 
                           <label className="field">
                             <span className="field-label">
-                              Ссылка на скачивание <em>ZIP</em>
+                              Download link <em>ZIP</em>
                             </span>
                             <div className="field-control plain">
                               <Download size={16} />
@@ -957,7 +957,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               />
                             </div>
                             <span className="settings-note">
-                              Если файла игры нет, лаунчер скачает и распакует архив.
+                              If the game files are missing, the launcher downloads and extracts the archive.
                             </span>
                           </label>
 
@@ -969,7 +969,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                 onChange={() => setMainGame(index)}
                               />
                               <span />
-                              Основная игра
+                              Main game
                             </label>
                             <label className="check">
                               <input
@@ -983,15 +983,15 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                 }
                               />
                               <span />
-                              Выдавать доступ через сервер
+                              Grant access through the server
                             </label>
                           </div>
                           <p className="db-hint">
-                            Основная игра доступна всем. Дополнительную можно
-                            открыть по серверному доступу: лаунчер проверит
-                            разрешение через Nutser Auth API.
+                            The main game is available to everyone. Extra games can
+                            be unlocked through server access: the launcher checks
+                            permission through the Nutser Auth API.
                             {!serverMode
-                              ? " Сначала выберите режим «Онлайн-сервер»."
+                              ? " Select “Online server” mode first."
                               : ""}
                           </p>
                         </div>
@@ -1003,21 +1003,21 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         onClick={addGame}
                       >
                         <Plus size={15} />
-                        Добавить игру
+                        Add game
                       </button>
                     </div>
 
                     <div className="db-picker">
                       <div className="db-picker-head">
                         <div>
-                          <span className="field-label">Аккаунты игроков</span>
+                          <span className="field-label">Player accounts</span>
                           <small>
-                            Хранятся только на сервере, не на компьютере игрока
+                            Stored only on the server, never on the player's computer
                           </small>
                         </div>
                         <span className="tiny-pill success">
                           <ShieldCheck size={12} />
-                          СЕРВЕР
+                          SERVER
                         </span>
                       </div>
 
@@ -1033,8 +1033,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         />
                       </div>
                       <p className="db-hint">
-                        Адрес Nutser Auth API. Лаунчер хранит только его —
-                        аккаунты, пароли, база и SMTP остаются на сервере.
+                        Address of the Nutser Auth API. The launcher stores only this —
+                        accounts, passwords, database, and SMTP stay on the server.
                       </p>
                       <div className="db-picker-actions">
                         <button
@@ -1048,7 +1048,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           ) : (
                             <PlugZap size={14} />
                           )}
-                          Проверить API
+                          Test API
                         </button>
                       </div>
                       {apiTestState.status === "ok" && (
@@ -1066,9 +1066,9 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                       <div className="db-warning">
                         <ShieldCheck size={13} />
                         <span>
-                          Аккаунты не попадают на компьютер игрока. Сервер должен
-                          работать по HTTPS; пароль БД и SMTP задаются в окружении
-                          сервера.
+                          Accounts never reach the player's computer. The server must
+                          run over HTTPS; the database password and SMTP are configured in
+                          the server environment.
                         </span>
                       </div>
                     </div>
@@ -1076,8 +1076,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                     <div className="db-picker">
                       <div className="db-picker-head">
                         <div>
-                          <span className="field-label">Функции лаунчера</span>
-                          <small>Что будет доступно игрокам</small>
+                          <span className="field-label">Launcher features</span>
+                          <small>What players will see</small>
                         </div>
                       </div>
                       <div className="game-access-row">
@@ -1088,7 +1088,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                             onChange={(event) => setTwoFactor(event.target.checked)}
                           />
                           <span />
-                          Двухфакторная защита
+                          Two-factor authentication
                         </label>
                         <label className="check">
                           <input
@@ -1099,27 +1099,27 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                             }
                           />
                           <span />
-                          Подтверждение e-mail
+                          E-mail confirmation
                         </label>
                       </div>
                       <p className="db-hint">
-                        Отключённые функции не появятся в собранном лаунчере.
-                        Аккаунты в любом случае хранятся на сервере.
+                        Disabled features will not appear in the built launcher.
+                        Accounts are stored on the server in any case.
                       </p>
                     </div>
 
                     <div className="db-picker platforms-picker">
                       <div className="db-picker-head">
                         <div>
-                          <span className="field-label">Платформы лаунчера</span>
-                          <small>Что собрать и скачать</small>
+                          <span className="field-label">Launcher platforms</span>
+                          <small>What to build and download</small>
                         </div>
-                        <span className="tiny-pill">{targets.length} выбрано</span>
+                        <span className="tiny-pill">{targets.length} selected</span>
                       </div>
                       {platformsBusy ? (
                         <div className="db-test-result">
                           <Loader2 size={14} className="spin" />
-                          <span>Проверяем компоненты...</span>
+                          <span>Checking components...</span>
                         </div>
                       ) : (
                         <div className="platform-list">
@@ -1140,9 +1140,9 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                 <small>
                                   {platform.available
                                     ? platform.kind === "current"
-                                      ? "текущая Studio"
-                                      : "компонент встроен"
-                                    : "компонент не собран"}
+                                      ? "current Studio"
+                                      : "component bundled"
+                                    : "component not built"}
                                 </small>
                               </span>
                               {platform.available && (
@@ -1156,7 +1156,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                   }}
                                 >
                                   <Download size={13} />
-                                  Скачать
+                                  Download
                                 </button>
                               )}
                             </label>
@@ -1164,9 +1164,9 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         </div>
                       )}
                       <p className="db-hint">
-                        Выбранные платформы получат одинаковый профиль и настройки.
-                        Компоненты можно скачать отдельно, а готовые установщики —
-                        на экране после сборки.
+                        Selected platforms receive the same profile and settings.
+                        Components can be downloaded separately, and finished installers
+                        are shown on the screen after building.
                       </p>
                     </div>
 
@@ -1174,8 +1174,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                     <div className="db-picker">
                       <div className="db-picker-head">
                         <div>
-                          <span className="field-label">База данных аккаунтов</span>
-                          <small>Для локального режима или своей СУБД</small>
+                          <span className="field-label">Account database</span>
+                          <small>For local mode or your own DBMS</small>
                         </div>
                         <div className="db-kind-tabs" role="tablist">
                           {databaseKinds.map((kind) => (
@@ -1202,7 +1202,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               onChange={(event) =>
                                 updateDatabase({ sqlitePath: event.target.value })
                               }
-                              placeholder="Портативная: data\nutser.db"
+                              placeholder="Portable: data\nutser.db"
                               spellCheck={false}
                             />
                             <button
@@ -1210,12 +1210,12 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               className="field-browse"
                               onClick={() => void chooseDatabaseFile()}
                             >
-                              Файл
+                              File
                             </button>
                           </div>
                           <p className="db-hint">
-                            Оставьте путь пустым — база <code>data\nutser.db</code> создастся
-                            рядом с лаунчером. Или укажите существующий файл SQLite.
+                            Leave the path empty — the <code>data\nutser.db</code> database is created
+                            next to the launcher. Or specify an existing SQLite file.
                           </p>
                         </>
                       ) : (
@@ -1227,16 +1227,16 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               onChange={(event) => updateDatabase({ url: event.target.value })}
                               placeholder={
                                 database.kind === "postgres"
-                                  ? "postgres://nutser:пароль@localhost:5432/game"
-                                  : "mysql://nutser:пароль@localhost:3306/game"
+                                  ? "postgres://nutser:password@localhost:5432/game"
+                                  : "mysql://nutser:password@localhost:3306/game"
                               }
                               spellCheck={false}
                             />
                           </div>
                           <p className="db-hint">
                             {database.kind === "postgres"
-                              ? "Формат: postgres://пользователь:пароль@хост:5432/база"
-                              : "Формат: mysql://пользователь:пароль@хост:3306/база (MariaDB тоже подходит)"}
+                              ? "Format: postgres://user:password@host:5432/database"
+                              : "Format: mysql://user:password@host:3306/database (MariaDB also works)"}
                           </p>
                         </>
                       )}
@@ -1253,7 +1253,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           ) : (
                             <PlugZap size={14} />
                           )}
-                          Проверить подключение
+                          Test connection
                         </button>
                         <button
                           type="button"
@@ -1261,7 +1261,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           onClick={() => setGuideOpen(true)}
                         >
                           <Code2 size={14} />
-                          Интеграция с игрой
+                          Game integration
                         </button>
                       </div>
 
@@ -1279,23 +1279,23 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                       )}
 
                       <p className="db-hint">
-                        Игрок не видит параметры базы. Игра получает только токен
-                        сессии и локальный API лаунчера — без строки подключения.
+                        Players never see the database settings. The game receives only the
+                        session token and the launcher's local API — never the connection string.
                       </p>
 
                       <div className="db-warning">
                         <ShieldCheck size={13} />
                         {database.kind === "sqlite" ? (
                           <span>
-                            Файл базы хранит аккаунты игроков. Делайте резервные
-                            копии и не публикуйте его отдельно от лаунчера.
+                            The database file stores player accounts. Keep backups
+                            and do not publish it separately from the launcher.
                           </span>
                         ) : (
                           <span>
-                            Строка подключения хранится в зашифрованном профиле и
-                            не показывается игроку. Но ключ находится внутри
-                            лаунчера — используйте отдельного пользователя БД с
-                            минимальными правами.
+                            The connection string is stored in the encrypted profile and
+                            is not shown to the player. However, the key is inside
+                            the launcher — use a dedicated database user with
+                            minimal privileges.
                           </span>
                         )}
                       </div>
@@ -1307,9 +1307,9 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                       <div className="db-picker-head">
                         <div>
                           <span className="field-label">
-                            Подтверждение e-mail <em>необязательно</em>
+                            E-mail confirmation <em>optional</em>
                           </span>
-                          <small>SMTP для отправки кодов игрокам</small>
+                          <small>SMTP for sending codes to players</small>
                         </div>
                         <label className="check">
                           <input
@@ -1318,7 +1318,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                             onChange={(event) => toggleEmail(event.target.checked)}
                           />
                           <span />
-                          Включить
+                          Enable
                         </label>
                       </div>
 
@@ -1326,7 +1326,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         <>
                           <div className="field-grid">
                             <label className="field">
-                              <span className="field-label">SMTP-хост</span>
+                              <span className="field-label">SMTP host</span>
                               <div className="field-control plain">
                                 <Server size={16} />
                                 <input
@@ -1340,7 +1340,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               </div>
                             </label>
                             <label className="field">
-                              <span className="field-label">Порт</span>
+                              <span className="field-label">Port</span>
                               <div className="field-control plain">
                                 <Server size={16} />
                                 <input
@@ -1361,7 +1361,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
 
                           <div className="field-grid">
                             <label className="field">
-                              <span className="field-label">SMTP-логин</span>
+                              <span className="field-label">SMTP username</span>
                               <div className="field-control plain">
                                 <User size={16} />
                                 <input
@@ -1375,7 +1375,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               </div>
                             </label>
                             <label className="field">
-                              <span className="field-label">SMTP-пароль</span>
+                              <span className="field-label">SMTP password</span>
                               <div className="field-control plain">
                                 <LockKeyhole size={16} />
                                 <input
@@ -1384,7 +1384,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                                   onChange={(event) =>
                                     updateEmail({ smtpPassword: event.target.value })
                                   }
-                                  placeholder="Пароль или пароль приложения"
+                                  placeholder="Password or app password"
                                 />
                               </div>
                             </label>
@@ -1392,7 +1392,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
 
                           <div className="field-grid">
                             <label className="field">
-                              <span className="field-label">Адрес отправителя</span>
+                              <span className="field-label">Sender address</span>
                               <div className="field-control plain">
                                 <Mail size={16} />
                                 <input
@@ -1406,7 +1406,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               </div>
                             </label>
                             <label className="field">
-                              <span className="field-label">Имя отправителя</span>
+                              <span className="field-label">Sender name</span>
                               <div className="field-control plain">
                                 <Mail size={16} />
                                 <input
@@ -1421,12 +1421,12 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           </div>
 
                           <div className="field">
-                            <span className="field-label">Шифрование</span>
+                            <span className="field-label">Encryption</span>
                             <div className="db-kind-tabs" role="tablist">
                               {[
                                 { id: "starttls", label: "STARTTLS · 587" },
                                 { id: "tls", label: "TLS · 465" },
-                                { id: "none", label: "Без TLS · 25" },
+                                { id: "none", label: "No TLS · 25" },
                               ].map((mode) => (
                                 <button
                                   key={mode.id}
@@ -1453,38 +1453,38 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           </div>
 
                           <p className="db-hint">
-                            Письмо отправляется напрямую с компьютера игрока через
-                            ваш SMTP. Для Gmail нужен «пароль приложения», для
-                            домена — SMTP хостинга. Порт и шифрование должны
-                            совпадать с настройками провайдера.
+                            Emails are sent directly from the player's computer through
+                            your SMTP server. For Gmail, use an “app password”; for
+                            a custom domain, use your host's SMTP. The port and encryption
+                            must match your provider's settings.
                           </p>
                           <div className="db-warning">
                             <ShieldCheck size={13} />
                             <span>
-                              Пароль SMTP хранится в зашифрованном профиле и не
-                              показывается игроку. Используйте отдельный ящик только
-                              для рассылки кодов.
+                              The SMTP password is stored in the encrypted profile and is
+                              not shown to the player. Use a dedicated mailbox only
+                              for sending codes.
                             </span>
                           </div>
                         </>
                       ) : (
                         <p className="db-hint">
-                          Если SMTP не настроен, игроки не смогут подтвердить
-                          e-mail в профиле. Вход и игра будут работать без
-                          подтверждения.
+                          If SMTP is not configured, players cannot confirm their
+                          e-mail in the profile. Sign-in and the game will work without
+                          confirmation.
                         </p>
                       )}
                     </div>
                     )}
 
                     <label className="field">
-                      <span className="field-label">Куда сохранить лаунчер</span>
+                      <span className="field-label">Where to save the launcher</span>
                       <div className="field-control plain">
                         <HardDrive size={16} />
                         <input
                           value={form.outputDir}
                           onChange={(event) => update("outputDir", event.target.value)}
-                          placeholder="Выберите папку"
+                          placeholder="Choose a folder"
                           spellCheck={false}
                         />
                         <button
@@ -1492,7 +1492,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                           className="field-browse"
                           onClick={() => void chooseFolder("outputDir")}
                         >
-                          Обзор
+                          Browse
                         </button>
                       </div>
                     </label>
@@ -1509,18 +1509,18 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                       disabled={busy || !canBuild}
                     >
                       {busy ? <Loader2 size={17} className="spin" /> : <Rocket size={17} />}
-                      {busy ? "Собираем клиент..." : "Создать лаунчер"}
+                      {busy ? "Building client..." : "Create launcher"}
                       {!busy && <ArrowRight size={17} className="btn-arrow" />}
                     </button>
 
                     <div className="builder-footnote">
-                      <span><ShieldCheck size={12} /> аккаунты готовы к запуску игры</span>
-                      <span><ShieldCheck size={12} /> 2FA включается в профиле</span>
+                      <span><ShieldCheck size={12} /> accounts are ready to launch the game</span>
+                      <span><ShieldCheck size={12} /> 2FA is enabled in the profile</span>
                     </div>
                   </form>
                   {isPreviewMode && (
                     <div className="preview-note">
-                      Предпросмотр: сборка имитируется, файлы не создаются.
+                      Preview: the build is simulated and no files are created.
                     </div>
                   )}
                 </>
@@ -1530,15 +1530,15 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                     <span className="success-ring" />
                     <CircleCheck size={36} />
                   </div>
-                  <span className="eyebrow">СБОРКА ЗАВЕРШЕНА</span>
-                  <h2>Установщики готовы</h2>
+                  <span className="eyebrow">BUILD COMPLETE</span>
+                  <h2>Installers are ready</h2>
                   <p>
-                    Клиент <strong>{result.launcherName || result.gameName}</strong> собран
-                    для {result.artifacts.length}{" "}
-                    {result.artifacts.length === 1 ? "платформы" : "платформ"}.
-                    Аккаунты хранятся на сервере, а не на компьютере игрока.
-                    2FA {twoFactor ? "включена" : "отключена"}, подтверждение e-mail
-                    {emailConfirmation ? " включено" : " отключено"}.
+                    Client <strong>{result.launcherName || result.gameName}</strong> built
+                    for {result.artifacts.length}{" "}
+                    {result.artifacts.length === 1 ? "platform" : "platforms"}.
+                    Accounts are stored on the server, not on the player's computer.
+                    2FA {twoFactor ? "enabled" : "disabled"}, e-mail confirmation
+                    {emailConfirmation ? " enabled" : " disabled"}.
                   </p>
 
                   <div className="build-artifacts">
@@ -1556,7 +1556,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                               onClick={() => void api.saveInstaller(artifact.installer)}
                             >
                               <Download size={14} />
-                              Скачать
+                              Download
                             </button>
                           )}
                           <button
@@ -1564,7 +1564,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                             onClick={() => void api.openPath(artifact.directory)}
                           >
                             <FolderOpen size={14} />
-                            Папка
+                            Folder
                           </button>
                         </div>
                       </div>
@@ -1572,11 +1572,11 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                   </div>
 
                   <div className="build-path">
-                    <span>АККАУНТЫ</span>
+                    <span>ACCOUNTS</span>
                     <code>{result.auth}</code>
                   </div>
                   <div className="build-path">
-                    <span>ХРАНИЛИЩЕ</span>
+                    <span>STORAGE</span>
                     <code>{result.database}</code>
                   </div>
 
@@ -1584,8 +1584,8 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                     <div className="dev-warning">
                       <AlertCircle size={15} />
                       <span>
-                        Это отладочная сборка: скопированный лаунчер обращается к
-                        dev-серверу. Для раздачи игрокам соберите релиз через
+                        This is a debug build: the copied launcher connects to the
+                        dev server. To distribute to players, build a release with
                         <code>npm run tauri build</code>.
                       </span>
                     </div>
@@ -1598,7 +1598,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         onClick={() => void saveAllInstallers()}
                       >
                         <Download size={16} />
-                        Скачать все
+                        Download all
                       </button>
                     )}
                     <button
@@ -1606,7 +1606,7 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                       onClick={() => void api.openPath(result.directory)}
                     >
                       <FolderOpen size={16} />
-                      Открыть папку
+                      Open folder
                     </button>
                     <button
                       className="btn btn-ghost"
@@ -1614,24 +1614,24 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
                         void api.runLauncher(result.executable);
                         toast.push(
                           "info",
-                          "Запуск лаунчера",
-                          "Если клиент не открылся, проверьте релизную сборку.",
+                          "Launching launcher",
+                          "If the client did not open, check the release build.",
                         );
                       }}
                     >
                       <Play size={16} />
-                      Проверить
+                      Check
                     </button>
                   </div>
 
                   <button className="text-back" onClick={() => setGuideOpen(true)}>
                     <Code2 size={14} />
-                    Подключить аккаунты в игре
+                    Connect accounts in the game
                   </button>
 
                   <button className="text-back" onClick={reset}>
                     <Sparkles size={14} />
-                    Создать ещё один лаунчер
+                    Create another launcher
                   </button>
                 </div>
               )}
@@ -1642,25 +1642,25 @@ export function StudioScreen({ runtime }: StudioScreenProps) {
             <div className="studio-feature">
               <span className="feature-icon"><Database size={18} /></span>
               <div>
-                <small>АККАУНТЫ</small>
-                <strong>Только на сервере</strong>
-                <p>Аккаунты и пароли не хранятся на компьютере игрока — только на вашем Auth API.</p>
+                <small>ACCOUNTS</small>
+                <strong>Server-side only</strong>
+                <p>Accounts and passwords are never stored on the player's computer — only on your Auth API.</p>
               </div>
             </div>
             <div className="studio-feature">
               <span className="feature-icon"><ShieldCheck size={18} /></span>
               <div>
-                <small>ЗАЩИТА</small>
-                <strong>2FA по желанию</strong>
-                <p>Argon2id для пароля, двухфакторная защита и подтверждение e-mail — в профиле.</p>
+                <small>SECURITY</small>
+                <strong>2FA optional</strong>
+                <p>Argon2id for passwords, two-factor authentication, and e-mail confirmation — all in the profile.</p>
               </div>
             </div>
             <div className="studio-feature">
               <span className="feature-icon"><Code2 size={18} /></span>
               <div>
-                <small>ИНТЕГРАЦИЯ</small>
-                <strong>Токен сессии для игры</strong>
-                <p>Игра читает общую БД и проверяет сессию по SHA-256.</p>
+                <small>INTEGRATION</small>
+                <strong>Session token for the game</strong>
+                <p>The game reads the shared database and verifies the session by SHA-256.</p>
               </div>
             </div>
           </div>

@@ -11,15 +11,15 @@ use std::path::Path;
 use std::sync::Arc;
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
-/// Автономный сервер аккаунтов Nutser.
+/// Standalone Nutser account server.
 ///
-/// Запуск:
+/// Run:
 ///   NUTSER_DB_KIND=postgres
 ///   NUTSER_DB_URL=postgres://nutser_app:...@127.0.0.1/nutser
 ///   NUTSER_SERVER_BIND=127.0.0.1:8787
 ///   cargo run --bin nutser-server --release
 ///
-/// HTTPS терминируется на Caddy/Nginx перед этим процессом.
+/// HTTPS is terminated by Caddy/Nginx in front of this process.
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let bind = std::env::var("NUTSER_SERVER_BIND")
         .unwrap_or_else(|_| "127.0.0.1:8787".to_string());
@@ -48,12 +48,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     let server = Server::http(&bind)
-        .map_err(|error| std::io::Error::other(format!("не удалось занять {bind}: {error}")))?;
+        .map_err(|error| std::io::Error::other(format!("failed to bind {bind}: {error}")))?;
     println!(
-        "Nutser auth server слушает http://{bind} · БД: {}",
+        "Nutser auth server listening on http://{bind} · DB: {}",
         database_config.kind.label()
     );
-    println!("Секреты БД и SMTP читаются только из окружения сервера.");
+    println!("Database and SMTP secrets are read only from the server environment.");
 
     for request in server.incoming_requests() {
         if let Err(error) = handle(request, &accounts) {
@@ -138,7 +138,7 @@ fn route(
             match accounts.game_profile(token)? {
                 Some(payload) => serde_json::from_str(&payload)
                     .map_err(|error| ApiError::internal("game profile", error)),
-                None => Err(ApiError::not_found("Профиль игры ещё не создан.")),
+                None => Err(ApiError::not_found("The game profile has not been created yet.")),
             }
         }
         (Method::Put, "/v1/game/profile") | (Method::Post, "/v1/game/profile") => {
@@ -192,7 +192,7 @@ fn route(
             let expected = std::env::var("NUTSER_ADMIN_TOKEN").unwrap_or_default();
             let supplied = admin.unwrap_or_default();
             if expected.is_empty() || !secure_eq(supplied, &expected) {
-                return Err(ApiError::unauthorized("Неверный административный ключ."));
+                return Err(ApiError::unauthorized("Invalid administrator key."));
             }
             let payload: GrantAccessPayload = parse(body)?;
             let AccountService::Local { db, .. } = accounts else {
@@ -200,13 +200,13 @@ fn route(
             };
             let user = db
                 .find_user(payload.username.trim())?
-                .ok_or_else(|| ApiError::not_found("Пользователь не найден."))?;
+                .ok_or_else(|| ApiError::not_found("User not found."))?;
             if payload.allow {
                 db.grant_game(user.id, payload.game_id.trim())?;
                 db.activity(
                     user.id,
                     "account",
-                    "Доступ к игре выдан",
+                    "Game access granted",
                     payload.game_id.trim(),
                 )?;
             } else {
@@ -214,19 +214,19 @@ fn route(
                 db.activity(
                     user.id,
                     "account",
-                    "Доступ к игре отозван",
+                    "Game access revoked",
                     payload.game_id.trim(),
                 )?;
             }
             Ok(json!({ "ok": true }))
         }
-        _ => Err(ApiError::not_found("Метод API не найден.")),
+        _ => Err(ApiError::not_found("API method not found.")),
     }
 }
 
 fn parse<T: DeserializeOwned>(body: &[u8]) -> Result<T, ApiError> {
     serde_json::from_slice(body)
-        .map_err(|_| ApiError::validation("Некорректный JSON в запросе."))
+        .map_err(|_| ApiError::validation("Invalid JSON in request."))
 }
 
 fn to_json<T: serde::Serialize>(value: T) -> Result<serde_json::Value, ApiError> {
@@ -236,7 +236,7 @@ fn to_json<T: serde::Serialize>(value: T) -> Result<serde_json::Value, ApiError>
 fn require_token(token: Option<&str>) -> Result<&str, ApiError> {
     token
         .filter(|value| !value.trim().is_empty())
-        .ok_or_else(|| ApiError::unauthorized("Требуется вход в аккаунт."))
+        .ok_or_else(|| ApiError::unauthorized("Account sign-in required."))
 }
 
 fn bearer(request: &Request) -> Option<String> {

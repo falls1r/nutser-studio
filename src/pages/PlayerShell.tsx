@@ -18,6 +18,7 @@ import type {
   User,
 } from "../lib/types";
 import { initials } from "../lib/format";
+import { useI18n } from "../lib/i18n";
 import { TitleBar } from "../components/TitleBar";
 import { useToast } from "../components/Toast";
 import { DashboardPage } from "./DashboardPage";
@@ -27,11 +28,11 @@ import { SettingsPage } from "./SettingsPage";
 
 export type PlayerPage = "home" | "game" | "activity" | "settings";
 
-const pageLabels: Record<PlayerPage, string> = {
-  home: "Главная",
-  game: "Библиотека",
-  activity: "Активность",
-  settings: "Настройки",
+const pageLabelKeys: Record<PlayerPage, string> = {
+  home: "Home",
+  game: "Library",
+  activity: "Activity",
+  settings: "Settings",
 };
 
 interface PlayerShellProps {
@@ -48,6 +49,7 @@ export function PlayerShell({
   onLogout,
 }: PlayerShellProps) {
   const toast = useToast();
+  const { t } = useI18n();
   const [page, setPage] = useState<PlayerPage>("home");
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [selectedGameId, setSelectedGameId] = useState<string | null>(() =>
@@ -65,11 +67,11 @@ export function PlayerShell({
         void onLogout();
         return;
       }
-      const message = caught instanceof Error ? caught.message : fallback;
+      const message = caught instanceof Error ? caught.message : t(fallback);
       setError(message);
-      toast.push("error", "Ошибка", message);
+      toast.push("error", t("Error"), message);
     },
-    [onLogout, toast],
+    [onLogout, t, toast],
   );
 
   const loadDashboard = useCallback(
@@ -80,7 +82,7 @@ export function PlayerShell({
         setDashboard(data);
         setError(null);
       } catch (caught) {
-        handleError(caught, "Не удалось загрузить данные лаунчера.");
+        handleError(caught, "Could not load launcher data.");
       } finally {
         if (!silent) setLoading(false);
       }
@@ -103,11 +105,11 @@ export function PlayerShell({
       if (manualStop.current) {
         manualStop.current = false;
       } else {
-        toast.push("info", "Игра закрыта", "Процесс завершён. Лаунчер снова готов к запуску.");
+        toast.push("info", t("Game closed"), t("Process finished. Launcher is ready again."));
       }
     }
     wasRunning.current = dashboard.status.running;
-  }, [dashboard?.status.running, toast]);
+  }, [dashboard?.status.running, t, toast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -144,8 +146,8 @@ export function PlayerShell({
     if (!selected.available) {
       toast.push(
         "info",
-        "Нет доступа к игре",
-        "Это дополнительная игра. Доступ выдаёт администратор.",
+        t("No access to game"),
+        t("This is an extra game. Access is granted by the administrator."),
       );
       return;
     }
@@ -154,8 +156,8 @@ export function PlayerShell({
     if (dashboard.status.running && !selectedRunning) {
       toast.push(
         "info",
-        "Другая игра уже запущена",
-        "Сначала остановите её на странице игры.",
+        t("Another game is already running"),
+        t("Stop it on the game page first."),
       );
       return;
     }
@@ -165,7 +167,7 @@ export function PlayerShell({
         manualStop.current = true;
         const status = await api.stopGame(session.token);
         setDashboard((current) => (current ? { ...current, status } : current));
-        toast.push("info", "Игра остановлена", selected.name);
+        toast.push("info", t("Game stopped"), selected.name);
       } else {
         const launched = await api.launchGame(session.token, selected.id);
         setDashboard((current) =>
@@ -183,13 +185,13 @@ export function PlayerShell({
         );
         toast.push(
           "success",
-          "Игра запускается",
+          t("Game is launching"),
           `${selected.name} · PID ${launched.pid}`,
         );
         window.setTimeout(() => void loadDashboard(true), 2400);
       }
     } catch (caught) {
-      handleError(caught, "Не удалось запустить игру.");
+      handleError(caught, "Could not launch the game.");
     } finally {
       setGameBusy(false);
     }
@@ -212,11 +214,11 @@ export function PlayerShell({
       return (
         <div className="page-error">
           <AlertCircle size={24} />
-          <h2>Не удалось загрузить лаунчер</h2>
+          <h2>{t("Could not load launcher")}</h2>
           <p>{error}</p>
           <button className="btn btn-primary" onClick={() => void loadDashboard()}>
             <RefreshCw size={16} />
-            Повторить
+            {t("Try again")}
           </button>
         </div>
       );
@@ -293,25 +295,25 @@ export function PlayerShell({
             <RailButton
               active={page === "home"}
               icon={<Home size={19} />}
-              label="Главная"
+              label={t("Home")}
               onClick={() => setPage("home")}
             />
             <RailButton
               active={page === "game"}
               icon={<Gamepad2 size={19} />}
-              label="Библиотека"
+              label={t("Library")}
               onClick={() => setPage("game")}
             />
             <RailButton
               active={page === "activity"}
               icon={<ActivityIcon size={19} />}
-              label="Активность"
+              label={t("Activity")}
               onClick={() => setPage("activity")}
             />
             <RailButton
               active={page === "settings"}
               icon={<Settings size={19} />}
-              label="Настройки"
+              label={t("Settings")}
               onClick={() => setPage("settings")}
             />
           </nav>
@@ -320,16 +322,18 @@ export function PlayerShell({
             <button
               className="rail-user"
               onClick={() => setPage("settings")}
-              aria-label="Профиль"
+              aria-label={t("Profile")}
             >
-              <span className="avatar avatar-sm">{initials(dashboard?.user.displayName ?? session.user.displayName)}</span>
-              <span>ПРОФИЛЬ</span>
+              <span className="avatar avatar-sm">
+                {initials(dashboard?.user.displayName ?? session.user.displayName)}
+              </span>
+              <span>{t("Profile")}</span>
             </button>
             <button
               className="rail-logout"
               onClick={() => void onLogout()}
-              aria-label="Выйти"
-              title="Выйти"
+              aria-label={t("Sign out")}
+              title={t("Sign out")}
             >
               <LogOut size={16} />
             </button>
@@ -339,7 +343,7 @@ export function PlayerShell({
         <main className="player-main">
           <header className="player-topbar">
             <div className="breadcrumb">
-              <strong>{pageLabels[page].toUpperCase()}</strong>
+              <strong>{t(pageLabelKeys[page]).toUpperCase()}</strong>
             </div>
           </header>
 
@@ -370,6 +374,7 @@ function RailButton({
 }
 
 function PlayerSkeleton() {
+  const { t } = useI18n();
   return (
     <div className="player-skeleton">
       <div className="skeleton-line w-25" />
@@ -382,7 +387,7 @@ function PlayerSkeleton() {
       </div>
       <div className="skeleton-loading">
         <Loader2 size={15} className="spin" />
-        Загружаем защищённую сессию
+        {t("Loading secure session")}
       </div>
     </div>
   );

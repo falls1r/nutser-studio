@@ -38,8 +38,8 @@
     "publisher": "falls1r",
     "copyright": "© 2027 falls1r",
     "resources": ["nsis/**/*", "runtimes/**/*"],
-    "shortDescription": "Конструктор приватных игровых лаунчеров",
-    "longDescription": "Nutser Studio создаёт игровые лаунчеры с регистрацией, 2FA и общей базой аккаунтов для игры.",
+    "shortDescription": "Private game launcher builder",
+    "longDescription": "Nutser Studio builds game launchers with registration, 2FA, and a shared account database for your game.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

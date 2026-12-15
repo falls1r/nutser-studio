@@ -44,7 +44,7 @@ fn current_games(state: &AppState) -> ApiResult<Vec<GameProfileDto>> {
     if games.is_empty() {
         return Err(ApiError::new(
             "not_a_player",
-            "Игра не подключена. Откройте лаунчер, созданный в Nutser Studio.",
+            "The game is not connected. Open the launcher created in Nutser Studio.",
         ));
     }
     Ok(games)
@@ -55,14 +55,14 @@ fn find_game(state: &AppState, game_id: &str) -> ApiResult<GameProfileDto> {
         .profile
         .as_ref()
         .and_then(|profile| profile.game_profile(game_id))
-        .ok_or_else(|| ApiError::not_found("Игра не найдена в этом лаунчере."))
+        .ok_or_else(|| ApiError::not_found("The game was not found in this launcher."))
 }
 
 fn require_player(state: &AppState) -> ApiResult<()> {
     if state.mode != AppMode::Player {
         return Err(ApiError::new(
             "studio_mode",
-            "Это действие доступно только в готовом лаунчере.",
+            "This action is only available in the built launcher.",
         ));
     }
     Ok(())
@@ -72,7 +72,7 @@ fn require_studio(state: &AppState) -> ApiResult<()> {
     if state.mode != AppMode::Studio {
         return Err(ApiError::new(
             "player_mode",
-            "Лаунчер уже создан. Управление доступно в Nutser Studio.",
+            "The launcher has already been created. Manage it in Nutser Studio.",
         ));
     }
     Ok(())
@@ -82,7 +82,7 @@ fn require_studio(state: &AppState) -> ApiResult<()> {
 pub fn get_runtime_info(state: State<'_, AppState>) -> ApiResult<RuntimeInfo> {
     let profile = state.profile.as_ref().map(|profile| {
         let mut public = profile.clone();
-        // Игроку не передаются параметры базы, SMTP и адрес сервера.
+        // Database settings, SMTP credentials, and the server address are never passed to the player.
         public.database = DatabaseConfig::default();
         public.email = crate::profile::EmailConfig::default();
         public.auth = crate::profile::AuthConfig::default();
@@ -118,7 +118,7 @@ pub async fn save_runtime(
 ) -> ApiResult<Option<String>> {
     require_studio(&state)?;
     let source = profile::platform_runtime_path(platform.trim()).ok_or_else(|| {
-        ApiError::not_found("Компонент этой платформы не найден.")
+        ApiError::not_found("The component for this platform was not found.")
     })?;
     let file_name = source
         .file_name()
@@ -126,7 +126,7 @@ pub async fn save_runtime(
         .unwrap_or_else(|| "nutser".to_string());
     let picked = tauri::async_runtime::spawn_blocking(move || {
         rfd::FileDialog::new()
-            .set_title("Сохранить компонент платформы")
+            .set_title("Save platform component")
             .set_file_name(&file_name)
             .save_file()
     })
@@ -151,11 +151,11 @@ pub async fn save_installers(
         .filter(|path| path.is_file())
         .collect();
     if sources.is_empty() {
-        return Err(ApiError::validation("Нет установщиков для сохранения."));
+        return Err(ApiError::validation("There are no installers to save."));
     }
     let picked = tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
-            .set_title("Куда сохранить установщики?")
+            .set_title("Where should the installers be saved?")
             .pick_folder()
     })
     .await
@@ -199,14 +199,14 @@ pub fn test_auth_api(
     require_studio(&state)?;
     let api = RemoteApi::new(&url)?;
     api.health()?;
-    Ok("Сервер аккаунтов доступен".to_string())
+    Ok("Account server is reachable".to_string())
 }
 
 #[tauri::command]
 pub async fn pick_output_directory() -> ApiResult<Option<String>> {
     let directory = tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
-            .set_title("Куда сохранить новый лаунчер?")
+            .set_title("Where should the new launcher be saved?")
             .pick_folder()
             .map(|path| path.to_string_lossy().to_string())
     })
@@ -222,7 +222,7 @@ pub async fn pick_directory(title: Option<String>) -> ApiResult<Option<String>> 
         let dialog = if let Some(title) = title {
             dialog.set_title(&title)
         } else {
-            dialog.set_title("Выберите папку")
+            dialog.set_title("Choose a folder")
         };
         dialog
             .pick_folder()
@@ -237,8 +237,8 @@ pub async fn pick_directory(title: Option<String>) -> ApiResult<Option<String>> 
 pub async fn pick_game_executable() -> ApiResult<Option<String>> {
     let picked = tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
-            .set_title("Выберите исполняемый файл игры")
-            .add_filter("Исполняемые файлы", &["exe", "bat", "cmd"])
+            .set_title("Choose the game executable")
+            .add_filter("Executable files", &["exe", "bat", "cmd"])
             .pick_file()
             .map(|path| path.to_string_lossy().to_string())
     })
@@ -251,7 +251,7 @@ pub async fn pick_game_executable() -> ApiResult<Option<String>> {
 pub async fn pick_database_file() -> ApiResult<Option<String>> {
     let picked = tauri::async_runtime::spawn_blocking(|| {
         rfd::FileDialog::new()
-            .set_title("Выберите файл базы SQLite")
+            .set_title("Choose the SQLite database file")
             .add_filter("SQLite", &["db", "sqlite", "sqlite3"])
             .pick_file()
             .map(|path| path.to_string_lossy().to_string())
@@ -265,8 +265,8 @@ pub async fn pick_database_file() -> ApiResult<Option<String>> {
 pub async fn pick_logo_file() -> ApiResult<Option<String>> {
     let picked = tauri::async_runtime::spawn_blocking(|| -> ApiResult<Option<String>> {
         let path = rfd::FileDialog::new()
-            .set_title("Выберите логотип лаунчера")
-            .add_filter("Изображения", &["png", "jpg", "jpeg", "webp", "svg"])
+            .set_title("Choose the launcher logo")
+            .add_filter("Images", &["png", "jpg", "jpeg", "webp", "svg"])
             .pick_file();
         let Some(path) = path else {
             return Ok(None);
@@ -274,7 +274,7 @@ pub async fn pick_logo_file() -> ApiResult<Option<String>> {
         let bytes = std::fs::read(&path)?;
         if bytes.len() > 1_500_000 {
             return Err(ApiError::validation(
-                "Логотип слишком большой. Максимальный размер — 1,5 МБ.",
+                "The logo is too large. Maximum size is 1.5 MB.",
             ));
         }
         let extension = path
@@ -289,7 +289,7 @@ pub async fn pick_logo_file() -> ApiResult<Option<String>> {
             "svg" => "image/svg+xml",
             _ => {
                 return Err(ApiError::validation(
-                    "Поддерживаются логотипы PNG, JPG, WebP и SVG.",
+                    "PNG, JPG, WebP, and SVG logos are supported.",
                 ))
             }
         };
@@ -326,7 +326,7 @@ pub async fn download_game(
     if game.download_url.trim().is_empty() {
         return Err(ApiError::new(
             "download_not_configured",
-            "Для этой игры не указана ссылка на скачивание.",
+            "No download link is configured for this game.",
         ));
     }
     let url = game.download_url.trim().to_string();
@@ -372,7 +372,7 @@ fn download_game_blocking(
             eprintln!("[nutser] download: {error}");
             ApiError::new(
                 "download_failed",
-                "Не удалось скачать игру. Проверьте интернет-соединение.",
+                "Could not download the game. Check your internet connection.",
             )
         })?;
     let total = response
@@ -425,7 +425,7 @@ fn download_game_blocking(
         let mut archive = zip::ZipArchive::new(file).map_err(|error| {
             ApiError::new(
                 "download_failed",
-                format!("Скачанный архив повреждён или не является ZIP: {error}"),
+                format!("The downloaded archive is corrupted or not a ZIP file: {error}"),
             )
         })?;
         for index in 0..archive.len() {
@@ -460,7 +460,7 @@ fn download_game_blocking(
     if !executable.is_file() {
         return Err(ApiError::new(
             "download_incomplete",
-            "Игра скачалась, но исполняемый файл не найден. Проверьте ссылку на архив.",
+            "The game downloaded, but the executable was not found. Check the archive link.",
         ));
     }
     let _ = app.emit(
@@ -479,8 +479,8 @@ fn download_game_blocking(
 pub async fn pick_screenshots() -> ApiResult<Vec<String>> {
     let picked = tauri::async_runtime::spawn_blocking(|| -> ApiResult<Vec<String>> {
         let files = rfd::FileDialog::new()
-            .set_title("Выберите скриншоты игры")
-            .add_filter("Изображения", &["png", "jpg", "jpeg", "webp"])
+            .set_title("Choose game screenshots")
+            .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
             .pick_files()
             .unwrap_or_default();
         let mut result = Vec::new();
@@ -488,7 +488,7 @@ pub async fn pick_screenshots() -> ApiResult<Vec<String>> {
             let bytes = std::fs::read(&path)?;
             if bytes.len() > 1_500_000 {
                 return Err(ApiError::validation(
-                    "Один из скриншотов больше 1,5 МБ.",
+                    "One of the screenshots is larger than 1.5 MB.",
                 ));
             }
             let extension = path
@@ -518,7 +518,7 @@ pub async fn pick_screenshots() -> ApiResult<Vec<String>> {
 pub fn open_url(url: String) -> ApiResult<()> {
     let url = url.trim();
     if !(url.starts_with("https://") || url.starts_with("http://")) {
-        return Err(ApiError::validation("Некорректная ссылка."));
+        return Err(ApiError::validation("Invalid link."));
     }
     #[cfg(target_os = "windows")]
     {
@@ -541,7 +541,7 @@ pub fn open_url(url: String) -> ApiResult<()> {
 pub fn open_path(path: String) -> ApiResult<()> {
     let path = std::path::Path::new(path.trim());
     if !path.exists() {
-        return Err(ApiError::not_found("Папка не найдена."));
+        return Err(ApiError::not_found("Folder not found."));
     }
     profile::open_in_explorer(path)
 }
@@ -551,7 +551,7 @@ pub fn run_launcher(state: State<'_, AppState>, executable: String) -> ApiResult
     require_studio(&state)?;
     let path = std::path::Path::new(executable.trim());
     if !path.is_file() {
-        return Err(ApiError::not_found("Исполняемый файл лаунчера не найден."));
+        return Err(ApiError::not_found("The launcher executable was not found."));
     }
     crate::hidden_command(path).spawn()?;
     Ok(())
@@ -565,7 +565,7 @@ pub async fn save_installer(
     require_studio(&state)?;
     let source = PathBuf::from(installer.trim());
     if !source.is_file() {
-        return Err(ApiError::not_found("Установщик лаунчера не найден."));
+        return Err(ApiError::not_found("The launcher installer was not found."));
     }
     let file_name = source
         .file_name()
@@ -573,9 +573,9 @@ pub async fn save_installer(
         .unwrap_or_else(|| "launcher-setup.exe".to_string());
     let picked = tauri::async_runtime::spawn_blocking(move || {
         rfd::FileDialog::new()
-            .set_title("Сохранить установщик лаунчера")
+            .set_title("Save launcher installer")
             .set_file_name(&file_name)
-            .add_filter("Установщик Windows", &["exe"])
+            .add_filter("Windows installer", &["exe"])
             .save_file()
     })
     .await
@@ -685,7 +685,7 @@ pub fn get_dashboard(state: State<'_, AppState>, token: String) -> ApiResult<Das
     let game = games
         .first()
         .cloned()
-        .ok_or_else(|| ApiError::not_found("В лаунчере нет игр."))?;
+        .ok_or_else(|| ApiError::not_found("There are no games in the launcher."))?;
 
     let status = {
         let mut runtime = state
@@ -719,7 +719,7 @@ pub fn launch_game(
     if !profile.installed {
         return Err(ApiError::new(
             "game_not_installed",
-            "Игра не установлена. Скачайте её в библиотеке лаунчера.",
+            "The game is not installed. Download it in the launcher library.",
         ));
     }
     if profile.server_access && state.accounts.is_remote() {
@@ -727,7 +727,7 @@ pub fn launch_game(
         if !access.iter().any(|id| id == &profile.id) {
             return Err(ApiError::new(
                 "game_access_denied",
-                "Нет доступа к этой игре. Получите доступ у администратора.",
+                "No access to this game. Ask the administrator for access.",
             ));
         }
     }
@@ -757,7 +757,7 @@ pub fn launch_game(
     state.accounts.record_activity(
         &token,
         "game_launch",
-        "Запуск игры",
+        "Game launch",
         &profile.name,
     )?;
     Ok(result)
@@ -771,7 +771,7 @@ pub fn get_game_status(state: State<'_, AppState>, token: String) -> ApiResult<G
     let game = games
         .first()
         .cloned()
-        .ok_or_else(|| ApiError::not_found("В лаунчере нет игр."))?;
+        .ok_or_else(|| ApiError::not_found("There are no games in the launcher."))?;
     let mut runtime = state
         .game
         .lock()
@@ -786,7 +786,7 @@ pub fn stop_game(state: State<'_, AppState>, token: String) -> ApiResult<GameSta
     let game = current_games(&state)?
         .first()
         .cloned()
-        .ok_or_else(|| ApiError::not_found("В лаунчере нет игр."))?;
+        .ok_or_else(|| ApiError::not_found("There are no games in the launcher."))?;
     let mut runtime = state
         .game
         .lock()
@@ -796,7 +796,7 @@ pub fn stop_game(state: State<'_, AppState>, token: String) -> ApiResult<GameSta
     state.accounts.record_activity(
         &token,
         "game",
-        "Игра остановлена",
+        "Game stopped",
         &game.name,
     )?;
     Ok(status)

@@ -36,7 +36,7 @@ impl AuthConfig {
             let url = self.server_url();
             if !(url.starts_with("https://") || url.starts_with("http://127.0.0.1") || url.starts_with("http://localhost")) {
                 return Err(ApiError::validation(
-                    "Укажите HTTPS-адрес сервера аккаунтов (HTTP разрешён только для localhost).",
+                    "Enter the HTTPS address of the account server (HTTP is allowed only for localhost).",
                 ));
             }
         }
@@ -68,7 +68,7 @@ pub struct GameEntry {
 pub struct LauncherProfile {
     pub schema_version: u32,
     pub id: String,
-    /// Название лаунчера (бренд клиента). Пусто — используется имя основной игры.
+    /// Launcher name (client brand). Empty — the main game name is used.
     #[serde(default)]
     pub launcher_name: String,
     pub game_name: String,
@@ -87,10 +87,10 @@ pub struct LauncherProfile {
     pub games: Vec<GameEntry>,
     #[serde(default)]
     pub logo_data_url: String,
-    /// Доступна ли игрокам двухфакторная защита.
+    /// Whether two-factor authentication is available to players.
     #[serde(default = "default_true")]
     pub two_factor: bool,
-    /// Доступно ли игрокам подтверждение e-mail.
+    /// Whether e-mail confirmation is available to players.
     #[serde(default = "default_true")]
     pub email_confirmation: bool,
 }
@@ -145,23 +145,23 @@ impl EmailConfig {
         }
         if !self.is_configured() {
             return Err(ApiError::validation(
-                "Для подтверждения e-mail укажите SMTP-хост и адрес отправителя.",
+                "To enable e-mail confirmation, specify an SMTP host and sender address.",
             ));
         }
         if !self.from_email.contains('@') || self.from_email.trim().ends_with('.') {
             return Err(ApiError::validation(
-                "Укажите корректный адрес отправителя писем.",
+                "Enter a valid sender e-mail address.",
             ));
         }
         if self.port() == 0 {
-            return Err(ApiError::validation("Укажите порт SMTP."));
+            return Err(ApiError::validation("Enter the SMTP port."));
         }
         Ok(())
     }
 }
 
 impl LauncherProfile {
-    /// Название готового клиента: имя лаунчера, иначе имя основной игры.
+    /// Name of the finished client: launcher name, otherwise the main game name.
     pub fn display_name(&self) -> &str {
         let launcher = self.launcher_name.trim();
         if launcher.is_empty() {
@@ -333,14 +333,14 @@ fn read_profile(path: &Path) -> ApiResult<LauncherProfile> {
     if profile.schema_version > SCHEMA_VERSION {
         return Err(ApiError::new(
             "profile_too_new",
-            "Этот лаунчер создан в более новой версии Nutser Studio.",
+            "This launcher was created in a newer version of Nutser Studio.",
         ));
     }
     if profile.game_name.trim().is_empty() || profile.game_executable.trim().is_empty() {
         if profile.games.is_empty() {
             return Err(ApiError::new(
                 "profile_invalid",
-                "Файл конфигурации лаунчера повреждён.",
+                "The launcher configuration file is corrupted.",
             ));
         }
     }
@@ -352,7 +352,7 @@ fn read_profile(path: &Path) -> ApiResult<LauncherProfile> {
     {
         return Err(ApiError::new(
             "profile_invalid",
-            "В лаунчере нет ни одной настроенной игры.",
+            "The launcher has no configured games.",
         ));
     }
     profile.auth.validate()?;
@@ -379,7 +379,7 @@ fn seal_json(plain: &str) -> ApiResult<String> {
     rand::rng().fill_bytes(&mut nonce_bytes);
     let ciphertext = cipher
         .encrypt(Nonce::from_slice(&nonce_bytes), plain.as_bytes())
-        .map_err(|_| ApiError::new("profile_seal", "Не удалось защитить конфигурацию лаунчера."))?;
+        .map_err(|_| ApiError::new("profile_seal", "Could not protect the launcher configuration."))?;
     let mut payload = Vec::with_capacity(nonce_bytes.len() + ciphertext.len());
     payload.extend_from_slice(&nonce_bytes);
     payload.extend_from_slice(&ciphertext);
@@ -392,11 +392,11 @@ fn seal_json(plain: &str) -> ApiResult<String> {
 fn unseal_json(payload: &str) -> ApiResult<String> {
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(payload.trim())
-        .map_err(|_| ApiError::new("profile_invalid", "Файл конфигурации лаунчера повреждён."))?;
+        .map_err(|_| ApiError::new("profile_invalid", "The launcher configuration file is corrupted."))?;
     if bytes.len() <= 12 {
         return Err(ApiError::new(
             "profile_invalid",
-            "Файл конфигурации лаунчера повреждён.",
+            "The launcher configuration file is corrupted.",
         ));
     }
     let (nonce_bytes, ciphertext) = bytes.split_at(12);
@@ -404,9 +404,9 @@ fn unseal_json(payload: &str) -> ApiResult<String> {
     let cipher = ChaCha20Poly1305::new(Key::from_slice(&key));
     let plain = cipher
         .decrypt(Nonce::from_slice(nonce_bytes), ciphertext)
-        .map_err(|_| ApiError::new("profile_invalid", "Файл конфигурации лаунчера повреждён."))?;
+        .map_err(|_| ApiError::new("profile_invalid", "The launcher configuration file is corrupted."))?;
     String::from_utf8(plain)
-        .map_err(|_| ApiError::new("profile_invalid", "Файл конфигурации лаунчера повреждён."))
+        .map_err(|_| ApiError::new("profile_invalid", "The launcher configuration file is corrupted."))
 }
 
 pub fn validate_build_input(payload: &BuildLauncherPayload) -> ApiResult<()> {
@@ -430,18 +430,18 @@ pub fn validate_build_input(payload: &BuildLauncherPayload) -> ApiResult<()> {
         payload.games.clone()
     };
     if games.is_empty() {
-        return Err(ApiError::validation("Добавьте хотя бы одну игру."));
+        return Err(ApiError::validation("Add at least one game."));
     }
     if payload.launcher_name.trim().chars().count() > 64 {
         return Err(ApiError::validation(
-            "Название лаунчера должно содержать не больше 64 символов.",
+            "Launcher name must be at most 64 characters.",
         ));
     }
     for (index, game) in games.iter().enumerate() {
         let name = game.name.trim();
         if name.is_empty() || name.chars().count() > 64 {
             return Err(ApiError::validation(format!(
-                "Название игры №{} должно содержать от 1 до 64 символов.",
+                "Game name #{} must be 1 to 64 characters.",
                 index + 1
             )));
         }
@@ -449,7 +449,7 @@ pub fn validate_build_input(payload: &BuildLauncherPayload) -> ApiResult<()> {
             && game.download_url.trim().is_empty()
         {
             return Err(ApiError::validation(format!(
-                "Исполняемый файл игры «{}» не найден. Укажите файл или ссылку на скачивание.",
+                "The executable for game “{}” was not found. Specify a file or download link.",
                 name
             )));
         }
@@ -458,7 +458,7 @@ pub fn validate_build_input(payload: &BuildLauncherPayload) -> ApiResult<()> {
             && !game.download_url.trim().starts_with("http://")
         {
             return Err(ApiError::validation(format!(
-                "Ссылка на скачивание игры «{}» должна начинаться с https:// или http://.",
+                "The download link for game “{}” must start with https:// or http://.",
                 name
             )));
         }
@@ -467,72 +467,72 @@ pub fn validate_build_input(payload: &BuildLauncherPayload) -> ApiResult<()> {
             && !game.trailer_url.trim().starts_with("http://")
         {
             return Err(ApiError::validation(format!(
-                "Ссылка на трейлер игры «{}» должна начинаться с https:// или http://.",
+                "The trailer link for game “{}” must start with https:// or http://.",
                 name
             )));
         }
         if game.screenshots.len() > 8 {
             return Err(ApiError::validation(format!(
-                "Для игры «{}» можно добавить не больше 8 скриншотов.",
+                "You can add at most 8 screenshots for game “{}”.",
                 name
             )));
         }
         for screenshot in &game.screenshots {
             if !screenshot.starts_with("data:image/") {
                 return Err(ApiError::validation(format!(
-                    "Скриншот игры «{}» должен быть изображением.",
+                    "Screenshot for game “{}” must be an image.",
                     name
                 )));
             }
             if screenshot.len() > 2_000_000 {
                 return Err(ApiError::validation(format!(
-                    "Один из скриншотов игры «{}» слишком большой.",
+                    "One of the screenshots for game “{}” is too large.",
                     name
                 )));
             }
         }
         if !game.arguments.trim().is_empty() && shlex::split(game.arguments.trim()).is_none() {
             return Err(ApiError::validation(format!(
-                "В аргументах игры «{}» есть незакрытая кавычка.",
+                "The arguments for game “{}” contain an unclosed quote.",
                 name
             )));
         }
         if !game.working_dir.trim().is_empty() && !Path::new(game.working_dir.trim()).is_dir()
         {
             return Err(ApiError::validation(format!(
-                "Рабочая папка игры «{}» не найдена.",
+                "The working folder for game “{}” was not found.",
                 name
             )));
         }
     }
     if !Path::new(payload.output_dir.trim()).is_dir() {
         return Err(ApiError::validation(
-            "Выберите существующую папку для сохранения лаунчера.",
+            "Choose an existing folder to save the launcher.",
         ));
     }
     if !payload.logo_data_url.trim().is_empty() {
         if !payload.logo_data_url.starts_with("data:image/") {
-            return Err(ApiError::validation("Логотип должен быть изображением PNG, JPG, WebP или SVG."));
+            return Err(ApiError::validation("The logo must be a PNG, JPG, WebP, or SVG image."));
         }
         if payload.logo_data_url.len() > 2_000_000 {
-            return Err(ApiError::validation("Логотип слишком большой. Максимум 1,5 МБ."));
+            return Err(ApiError::validation("The logo is too large. Maximum 1.5 MB."));
         }
     }
     payload.auth.validate()?;
     if !payload.auth.is_server() {
         return Err(ApiError::validation(
-            "Аккаунты не должны храниться на компьютере игрока. Выберите \
-             «Онлайн-сервер» и укажите адрес Nutser Auth API.",
+            "Accounts must not be stored on the player's computer. Choose \
+             “Online server” and specify the Nutser Auth API address.",
         ));
     }
     Ok(())
 }
 
-/// Подменяет иконку exe на выбранный логотип (Windows).
+/// Replaces the exe icon with the selected logo (Windows).
 ///
-/// Обновляет группу иконок 32512 и ресурсы RT_ICON 1..7 (16–256 px),
-/// которые использует Tauri/Explorer. Ошибка не должна ломать сборку:
-/// окно всё равно получит иконку через `setIcon`.
+/// Updates icon group 32512 and RT_ICON 1..7 resources (16–256 px),
+/// used by Tauri/Explorer. A failure must not break the build:
+/// the window will still get its icon via `setIcon`.
 #[cfg(windows)]
 fn apply_exe_icon(exe: &Path, logo_data_url: &str) -> Result<(), String> {
     use base64::Engine as _;
@@ -546,7 +546,7 @@ fn apply_exe_icon(exe: &Path, logo_data_url: &str) -> Result<(), String> {
     let encoded = logo_data_url
         .split_once(',')
         .map(|(_, data)| data.trim())
-        .ok_or_else(|| "логотип не является data URL".to_string())?;
+        .ok_or_else(|| "logo is not a data URL".to_string())?;
     let raw = base64::engine::general_purpose::STANDARD
         .decode(encoded)
         .map_err(|error| format!("base64: {error}"))?;
@@ -565,7 +565,7 @@ fn apply_exe_icon(exe: &Path, logo_data_url: &str) -> Result<(), String> {
         images.push((size, png));
     }
 
-    // GRPICONDIR + GRPICONDIRENTRY для новой группы.
+    // GRPICONDIR + GRPICONDIRENTRY for the new group.
     let mut group = Vec::new();
     group.extend_from_slice(&0u16.to_le_bytes());
     group.extend_from_slice(&1u16.to_le_bytes());
@@ -763,8 +763,8 @@ fn nsis_escape(value: &str) -> String {
     value.replace('$', "$$").replace('"', "'")
 }
 
-/// Ищет `makensis.exe`: сначала рядом с установленной Studio (в ресурсах),
-/// затем в кэше Tauri и системной установке NSIS.
+/// Looks for `makensis.exe`: first next to the installed Studio (in resources),
+/// then in the Tauri cache and the system NSIS installation.
 #[cfg(windows)]
 fn locate_makensis() -> Option<PathBuf> {
     if let Ok(custom) = std::env::var("NUTSER_MAKENSIS") {
@@ -794,7 +794,7 @@ fn locate_makensis() -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
-/// Собирает установщик лаунчера через NSIS — такой же setup, как у Studio.
+/// Builds the launcher installer via NSIS — the same kind of setup as Studio.
 #[cfg(windows)]
 fn build_windows_installer(
     name: &str,
@@ -812,8 +812,8 @@ fn build_windows_installer(
     let makensis = locate_makensis().ok_or_else(|| {
         ApiError::new(
             "installer_unavailable",
-            "Не найден NSIS (makensis.exe). Пересоберите Nutser Studio \
-             или задайте переменную NUTSER_MAKENSIS.",
+            "NSIS (makensis.exe) not found. Rebuild Nutser Studio \
+             or set the NUTSER_MAKENSIS environment variable.",
         )
     })?;
 
@@ -846,14 +846,13 @@ ShowInstDetails show
 
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\{exe}"
-!define MUI_FINISHPAGE_RUN_TEXT "Запустить {name}"
+!define MUI_FINISHPAGE_RUN_TEXT "Run {name}"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "Russian"
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install"
@@ -917,7 +916,7 @@ SectionEnd
         let details = String::from_utf8_lossy(&output.stderr);
         return Err(ApiError::new(
             "installer_build_failed",
-            format!("Не удалось собрать установщик лаунчера. {details}"),
+            format!("Could not build the launcher installer. {details}"),
         ));
     }
     Ok(setup_path.to_string_lossy().to_string())
@@ -958,7 +957,7 @@ fn build_windows_installer_for(
 ) -> ApiResult<String> {
     Err(ApiError::new(
         "platform_unavailable",
-        "Windows-установщики собираются только на Windows.",
+        "Windows installers can only be built on Windows.",
     ))
 }
 
@@ -980,7 +979,7 @@ fn shell_safe(value: &str) -> String {
         .collect()
 }
 
-/// Linux/macOS: собирает self-extracting `.run` — аналог setup.exe.
+/// Linux/macOS: builds a self-extracting `.run` — the equivalent of setup.exe.
 fn build_linux_installer(
     name: &str,
     _folder_name: &str,
@@ -1027,7 +1026,7 @@ fn build_linux_installer(
         let _ = std::fs::remove_dir_all(&staging);
         return Err(ApiError::new(
             "installer_build_failed",
-            "Не удалось упаковать лаунчер для Linux.",
+            "Could not package the launcher for Linux.",
         ));
     }
 
@@ -1050,7 +1049,7 @@ Exec="$APP_DIR/$BIN_NAME"
 Terminal=false
 Categories=Game;
 EOF
-printf 'Установлено: %s\n' "$APP_DIR/$BIN_NAME"
+printf 'Installed: %s\n' "$APP_DIR/$BIN_NAME"
 exit 0
 __NUTSER_ARCHIVE_BELOW__
 "#,
@@ -1080,8 +1079,8 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
     if cfg!(debug_assertions) && !cfg!(test) {
         return Err(ApiError::new(
             "release_required",
-            "Собрать рабочий лаунчер можно только из release-версии Nutser Studio. \
-             Запустите npm run tauri build и откройте установленное приложение.",
+            "A working launcher can only be built from a release build of Nutser Studio. \
+             Run npm run tauri build and open the installed application.",
         ));
     }
     validate_build_input(payload)?;
@@ -1203,7 +1202,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
         }
     }
     if target_ids.is_empty() {
-        return Err(ApiError::validation("Выберите хотя бы одну платформу для сборки."));
+        return Err(ApiError::validation("Select at least one platform to build."));
     }
 
     let version = env!("CARGO_PKG_VERSION");
@@ -1211,13 +1210,13 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
 
     for target_id in &target_ids {
         let definition = platform_def(target_id).ok_or_else(|| {
-            ApiError::validation(format!("Неизвестная платформа для сборки: {target_id}."))
+            ApiError::validation(format!("Unknown build platform: {target_id}."))
         })?;
         let runtime = platform_runtime_path(target_id).ok_or_else(|| {
             ApiError::new(
                 "runtime_missing",
                 format!(
-                    "Не найден компонент платформы {}. Скачайте или соберите его.",
+                    "Component for platform {} was not found. Download or build it.",
                     definition.label
                 ),
             )
@@ -1226,7 +1225,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
             return Err(ApiError::new(
                 "platform_unavailable",
                 format!(
-                    "Платформа {} недоступна на этой машине: нет установщика/упаковщика.",
+                    "Platform {} is not available on this machine: no installer/packager found.",
                     definition.label
                 ),
             ));
@@ -1257,7 +1256,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
                 let logo = payload.logo_data_url.trim();
                 if !logo.is_empty() {
                     if let Err(error) = apply_exe_icon(&target_exe, logo) {
-                        eprintln!("[nutser] иконка лаунчера не заменена: {error}");
+                        eprintln!("[nutser] launcher icon was not replaced: {error}");
                     }
                 }
             }
@@ -1267,11 +1266,11 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
 
         let readme = format!(
             "{name}\n\n\
-             Платформа: {platform}\n\
-             Запуск: {exe}\n\
-             Аккаунты, безопасность и запуск игры настроены автоматически.\n\
-             Не изменяйте и не удаляйте файлы лаунчера — это может нарушить его работу.\n\
-             По вопросам доступа к аккаунту обращайтесь к администратору игры.\n",
+             Platform: {platform}\n\
+             Launch: {exe}\n\
+             Accounts, security, and game launch are configured automatically.\n\
+             Do not modify or delete launcher files — this may break its operation.\n\
+             For account access questions, contact the game administrator.\n",
             name = launcher_name,
             platform = definition.label,
             exe = exe_name,
@@ -1312,7 +1311,7 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
     let first = artifacts
         .first()
         .cloned()
-        .ok_or_else(|| ApiError::internal("build", "Не удалось собрать ни одной платформы."))?;
+        .ok_or_else(|| ApiError::internal("build", "Could not build any platform."))?;
 
     Ok(BuildResultDto {
         directory: first.directory,
@@ -1323,14 +1322,14 @@ pub fn build_launcher(payload: &BuildLauncherPayload) -> ApiResult<BuildResultDt
         launcher_name: launcher_name.clone(),
         game_name: profile.game_name,
         database: if profile.auth.is_server() {
-            "онлайн-сервер".to_string()
+            "online server".to_string()
         } else {
             profile.database.describe()
         },
         auth: if profile.auth.is_server() {
-            format!("Сервер: {}", profile.auth.server_url())
+            format!("Server: {}", profile.auth.server_url())
         } else {
-            "Локальные аккаунты".to_string()
+            "Local accounts".to_string()
         },
         dev_build: cfg!(debug_assertions),
     })
